@@ -1,0 +1,242 @@
+Xerauq Terminal — Privacy Policy
+
+Effective date: November 30, 2026  
+Developer: Xerauq (independent solo developer)  
+Privacy contact: contactxerauq@gmail.com
+
+1. Scope and responsibility
+
+This Privacy Policy describes how information is accessed, collected, processed, stored, used, and disclosed in connection with Xerauq Terminal, including its CodeAssist plugin and standalone Android companion application (collectively, the “Software”).
+
+Xerauq is the developer name used by the independent individual responsible for developing, distributing, and operating the Software. Xerauq is not a separate incorporated entity.
+
+This Privacy Policy applies to information processing under Xerauq’s control. Third-party platforms, advertising providers, network services, remote devices, and other applications may process information independently under their respective privacy policies.
+
+No Xerauq user account is required to use the Software.
+
+2. Terminal functionality and local data processing
+
+The Software accesses and processes information necessary to provide the functionality selected by the user. Depending on the features used, this information may include:
+
+- Terminal commands, command output, and command history.
+- Project files, directories, file paths, and file contents.
+- Git repository information and configuration.
+- Application settings, preferences, and customization choices.
+- Diagnostic information, system logs, and Logcat output.
+- Clipboard contents accessed through user-selected clipboard operations.
+- Saved connection information and authentication credentials.
+- Files and information generated, imported, exported, or transferred through the Software.
+
+Terminal commands, files, and output may contain personal information, authentication credentials, confidential material, or other sensitive information.
+
+Terminal-related information is processed locally unless transmission is necessary to perform a network operation, remote connection, file transfer, or other function selected by the user.
+
+Xerauq does not operate a centralized advertising or analytics backend that receives terminal commands, project files, command history, terminal output, clipboard contents, pairing codes, or private authentication keys. These categories of information are not intentionally supplied to advertising providers for advertising purposes.
+
+Plugin-related information may be stored within CodeAssist-managed application storage.
+
+When the Glass theme uses a software-based blur effect, the underlying application interface may be temporarily captured in device memory to render the visual effect. These temporary captures are not intentionally retained as files or transmitted to external servers.
+
+3. Device access, remote connections, and network services
+
+The Software provides functionality that may involve communication with local or remote devices, network services, repositories, servers, and other user-selected destinations.
+
+When using Android Debug Bridge (ADB), including wireless debugging, the Software may discover debugging services, establish authorized connections, process pairing codes, and retain authentication identities and connection information for subsequent use.
+
+Pairing codes are used to establish the selected debugging connection and are not supplied to advertising services.
+
+Depending on the operation performed, information transmitted to an authorized debugging endpoint or other selected destination may include commands, files, authentication information, diagnostic output, and other data required to complete the requested operation.
+
+Network-related functionality, including Git operations, SSH, SFTP, HTTP requests, package management, file transfers, and other terminal utilities, may transmit information to destinations selected by the user or required by the requested operation.
+
+When third-party license documents are refreshed, the Software communicates with the designated upstream providers. These providers may receive standard network information, including IP addresses and request metadata.
+
+Programs, scripts, packages, commands, and external services used through the Software may independently collect or transmit information according to their own functionality and privacy practices.
+
+Users are responsible for authorizing remote connections, selecting trusted destinations, protecting authentication credentials, and understanding the operations they initiate.
+
+4. Advertising and monetization
+
+The standalone Android companion application uses Unity Ads, a third-party advertising service, to support the development, maintenance, and availability of the Software.
+
+Advertising formats may include banner advertisements, interstitial advertisements, and optional rewarded advertisements.
+
+The advertising SDK is not initialized within the CodeAssist plugin host itself. Advertising is provided through the standalone companion application and its associated screens.
+
+Unity and its advertising partners may collect, process, and share information in connection with advertising services, including:
+
+- IP addresses and general network information.
+- Approximate geographic location.
+- Advertising identifiers, device identifiers, and other applicable identifiers.
+- Device characteristics, operating system information, and application information.
+- Advertisement impressions, interactions, clicks, and viewing activity.
+- Application usage and session-related information.
+- Purchase-related information, where applicable.
+- Diagnostic and advertising-related performance information.
+
+This information may be processed for purposes including advertisement delivery, personalization where permitted, advertising measurement, analytics, service functionality, fraud detection and prevention, security, and regulatory compliance.
+
+Depending on applicable law, device settings, and privacy preferences, advertisements may be personalized or non-personalized.
+
+Unity and its advertising partners may independently process information under their applicable privacy policies and legal obligations. Information processed through advertising services may be disclosed to advertising networks, advertisers, measurement providers, and other authorized service partners.
+
+For additional information about Unity’s data practices and available privacy choices, refer to:
+
+Unity Privacy Policy:  
+https://unity.com/legal/privacy-policy
+
+Unity Game Player and App User Privacy Policy:  
+https://unity.com/legal/game-player-and-app-user-privacy-policy
+
+Unity Advertising Terms:  
+https://unity.com/legal/advertising-terms-of-service
+
+5. Rewarded advertisements and ad-free benefits
+
+The Software provides optional rewarded advertising functionality through which users may earn experience points (XP), credits, and other available benefits.
+
+Eligible credits may be redeemed for temporary ad-free periods through the Ad-free upgrades feature.
+
+Reward balances, experience points, redemption information, and ad-free expiration timestamps are stored locally on the device.
+
+During an applicable ad-free period, automatic advertisements covered by the benefit are suppressed. Users may continue to voluntarily access rewarded advertisements where available.
+
+Rewarded advertisement completion and related advertising interactions may be processed by Unity for advertisement verification, measurement, fraud prevention, and other advertising-related purposes.
+
+Participation in optional rewarded advertising is voluntary. Core terminal functionality does not require participation in the rewards program.
+
+An ad-free benefit does not independently alter third-party privacy preferences or constitute a request to delete information previously processed by an advertising provider.
+
+6. Purposes and legal bases for processing
+
+Information may be processed for the following purposes:
+
+- Providing, maintaining, and supporting the Software.
+- Performing commands, connections, transfers, and other user-requested operations.
+- Retaining user preferences, settings, and locally stored information.
+- Providing advertising and optional advertising-related benefits.
+- Maintaining application functionality, reliability, and security.
+- Preventing abuse, fraudulent activity, and unauthorized access.
+- Responding to support inquiries and privacy requests.
+- Complying with applicable legal and regulatory obligations.
+
+Where applicable data protection laws require a legal basis for processing personal information, processing may be based on the performance of requested services, legitimate interests, compliance with legal obligations, or user consent, as appropriate to the processing activity.
+
+Where consent is legally required, the applicable consent requirements govern that processing. Users may withdraw consent through available privacy controls or applicable request mechanisms.
+
+Acceptance or acknowledgment of this Privacy Policy does not, by itself, constitute consent to processing activities for which separate consent is legally required.
+
+7. Information disclosure and third-party services
+
+Information may be disclosed to third parties in connection with:
+
+- Advertising services described in this Privacy Policy.
+- Network operations, remote connections, and file transfers initiated by the user.
+- Third-party platforms and services necessary to perform requested functionality.
+- Support communications and authorized service providers.
+- Applicable legal obligations, lawful requests, or protection of legal rights and security.
+
+Xerauq does not sell terminal commands, project files, command output, clipboard contents, debugging credentials, or private authentication keys to advertisers or data brokers.
+
+Certain advertising-related disclosures may constitute the sale or sharing of personal information, targeted advertising, or similar regulated processing under applicable privacy laws. Users may exercise applicable rights through the privacy mechanisms provided by Unity and through the privacy contact identified in this Privacy Policy.
+
+Third-party services, including CodeAssist, Android, Google Play, Unity, remote servers, and external network providers, may maintain independent privacy practices. Users should consult the applicable privacy policies when interacting with these services.
+
+8. Data retention and deletion
+
+Information stored locally by the Software may include application settings, terminal history, saved authentication identities, endpoint information, reward balances, ad-free benefits, and records of acceptance or acknowledgment of applicable legal documents.
+
+Legal acceptance records may include a document fingerprint and an acceptance timestamp.
+
+Locally stored information is retained until it is modified, deleted, cleared, or removed through applicable Software, device, or host application controls.
+
+Exported files and information remain in their selected storage locations until removed by the user.
+
+Users may revoke wireless debugging authorization through Android’s wireless debugging settings by removing the applicable paired device or authentication identity.
+
+Uninstalling the standalone companion application may not remove information stored within CodeAssist-managed storage or files exported to other locations.
+
+Clearing CodeAssist application data may affect unrelated projects, settings, or other plugins. Users should review the applicable storage controls before removing host application data.
+
+Unity and its advertising partners determine retention periods for information they process independently, subject to their privacy policies and applicable legal obligations.
+
+Information voluntarily provided through support communications, including email addresses, messages, and attachments, may be retained for as long as reasonably necessary to respond to the inquiry, resolve the issue, maintain necessary records, or comply with legal obligations.
+
+Users may contact Xerauq to request deletion of personal information maintained by Xerauq, subject to applicable legal retention requirements.
+
+9. Privacy choices and individual rights
+
+Depending on the user’s jurisdiction and applicable law, users may have rights to:
+
+- Access personal information concerning them.
+- Request correction of inaccurate information.
+- Request deletion of personal information.
+- Obtain a portable copy of applicable personal information.
+- Object to or restrict specified processing activities.
+- Withdraw consent where processing is based on consent.
+- Opt out of targeted advertising or applicable sales or sharing of personal information.
+- Appeal an applicable privacy-related decision.
+- Submit a complaint to a competent regulatory authority.
+
+Advertising-related privacy preferences may be managed through available device-level advertising controls, Unity’s applicable privacy mechanisms, or other legally required choice mechanisms.
+
+Requests concerning information processed independently by Unity or its advertising partners may need to be submitted directly to those providers.
+
+Requests concerning information processed by Xerauq may be submitted to:
+
+contactxerauq@gmail.com
+
+Reasonable identity verification may be required before fulfilling certain requests.
+
+Xerauq will respond to applicable privacy requests in accordance with applicable law and will not unlawfully discriminate against users for exercising their privacy rights.
+
+10. International data processing
+
+The Software may communicate with devices, servers, advertising providers, and other services located in jurisdictions different from the user’s country of residence.
+
+Third-party advertising and network service providers may process information internationally according to their respective privacy policies and applicable data transfer requirements.
+
+Users initiating remote connections or network operations may transmit information to destinations outside their country of residence.
+
+11. Information security
+
+Xerauq seeks to limit information access and processing to the purposes described in this Privacy Policy and to use reasonable safeguards appropriate to the nature of the information processed.
+
+Unity states that information collected through its advertising SDK is encrypted during transmission.
+
+The security of user-initiated network operations depends on the protocol, destination, configuration, and authentication mechanisms selected for those operations.
+
+No method of electronic storage, network transmission, or information processing can be guaranteed to be completely secure.
+
+Users should protect their devices, authentication credentials, debugging authorizations, project files, and other sensitive information.
+
+Passwords, private keys, authentication tokens, pairing codes, and unnecessary sensitive terminal logs should not be included in support communications.
+
+12. Children’s privacy
+
+The Software is a general-purpose development and technical utility. It is not directed to children under the age of 13.
+
+Xerauq does not knowingly solicit personal information directly from children under 13.
+
+If a parent or legal guardian believes that a child has provided personal information to Xerauq, they may contact the privacy contact identified in this Privacy Policy.
+
+Third-party advertising services remain subject to applicable children’s privacy requirements and their respective privacy policies.
+
+13. Changes to this Privacy Policy
+
+This Privacy Policy may be updated to reflect changes in Software functionality, advertising practices, third-party services, information processing activities, or applicable legal requirements.
+
+The effective date will be updated when revisions are published.
+
+The current Privacy Policy will be made available within the Software and through its applicable public privacy policy location.
+
+Where required by applicable law, additional notice or consent will be provided for material changes to information processing practices.
+
+14. Contact information
+
+For privacy inquiries, requests concerning personal information, or questions regarding this Privacy Policy, contact:
+
+Developer: Xerauq  
+Email: contactxerauq@gmail.com
+
+© 2026 Xerauq. All rights reserved.

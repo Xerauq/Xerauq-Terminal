@@ -1,0 +1,30 @@
+Xerauq Terminal — Proprietary Software License
+Copyright © 2026 Xerauq. All rights reserved in original proprietary material.
+Effective date: November 26, 2026
+
+1. Parties and scope
+This license governs the original proprietary portions of Xerauq Terminal (the Software), its accompanying proprietary documentation and updates supplied by the independent individual software developer operating under the developer name Xerauq (the Licensor). References to Xerauq in this license mean that individual developer, not a corporation or other separate legal entity. It does not supersede the separate terms of any third-party component. By accepting these terms or using the Software after being given reasonable notice of them, you agree to this license to the extent permitted by applicable law. If you do not agree, do not use the proprietary Software.
+
+2. Limited license
+Subject to these terms, Xerauq grants you a nonexclusive, nontransferable, revocable upon material breach, royalty-free license to install and run lawfully obtained copies of the Software on devices you own or are authorized to use, for personal or commercial development and other lawful purposes. Use of the Software in a business is permitted. The license grants use, not ownership, of the Software. Xerauq may distribute the Software at no charge or through other authorized terms for future releases. You may make backup copies for your lawful use as permitted by law.
+
+3. Reserved rights and restrictions
+Except with Xerauq's prior written permission or as expressly permitted by applicable law or third-party licenses, you may not copy for distribution, sell, sublicense, republish, redistribute, make derivative works of, reverse engineer, decompile, disassemble, or circumvent technical protections in the proprietary Software. Do not remove or falsify applicable copyright or trademark notices, impersonate Xerauq, or misrepresent a modified or unofficial build as an official release. You may not modify proprietary advertising mechanisms to generate fraudulent impressions or clicks, divert revenue, or evade lawful technical controls. Nothing here restricts rights that applicable law makes nonwaivable, including statutory interoperability, security research, or other exceptions where applicable. No restrictions in this agreement apply to activities expressly permitted by a third-party component's license with respect to that component.
+
+4. Third-party software and trademarks
+Xerauq Terminal includes or uses separately licensed libraries and integrates with CodeAssist. Those components remain subject to their own license and notice requirements, available through the application and its bundled dependency notices. Where a third-party license conflicts with these terms for that component, the third-party license controls. Nothing in these terms restricts lawful copying, modification, redistribution, source access or reverse engineering of a third-party component to the extent its license permits. CodeAssist, Android, Google and other third-party names are the property of their respective owners; no affiliation or endorsement is implied. Xerauq retains its rights in its original name, branding and proprietary material.
+
+5. Terminal capabilities and authorized use
+The Software allows commands, network connections, file operations, Git operations and Android Debug Bridge (ADB) operations. Commands may alter, delete, expose or transfer data or install software. Use these capabilities only on devices, files, accounts and systems for which you have authorization. Review commands before running them, protect credentials, and maintain backups. Do not use the Software to obtain unauthorized access, distribute malware, violate privacy or interfere with other systems. The Software does not grant authority to access any system.
+
+6. Advertising and external services
+The Software may include advertisements in Xerauq-controlled application screens. No payment or ad interaction is required to run terminal commands. External services, including Unity LevelPlay, Unity Ads, ironSource and CodeAssist, are governed by their own terms and availability. Do not generate invalid advertising traffic. The privacy policy explains the intended handling of data and privacy choices. Xerauq is not responsible for third-party advertised offers; this does not limit liability that cannot lawfully be excluded.
+
+7. Updates and termination
+Updates may include changes, fixes or compatibility adjustments. No ongoing support, update schedule or uninterrupted service is promised. This license may terminate for material breach; upon termination, stop using and remove the proprietary Software, without affecting any rights independently granted by third-party licenses. Terms that by their nature survive, including ownership and applicable limitations of liability, survive termination. New release terms will be provided with relevant updates; this license does not retroactively remove rights you already lawfully received.
+
+8. Warranty and liability
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE PROPRIETARY SOFTWARE IS PROVIDED AS IS AND AS AVAILABLE, WITHOUT EXPRESS OR IMPLIED WARRANTIES, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. XERAUQ DOES NOT WARRANT THAT COMMANDS, ADB, FILE OPERATIONS OR THIRD-PARTY SERVICES WILL BE ERROR-FREE OR SUITABLE FOR EVERY DEVICE. TO THE MAXIMUM EXTENT PERMITTED BY LAW, XERAUQ IS NOT LIABLE FOR INDIRECT, INCIDENTAL, SPECIAL OR CONSEQUENTIAL DAMAGES, LOST DATA, LOST PROFITS OR BUSINESS INTERRUPTION ARISING FROM THE SOFTWARE. NOTHING IN THIS LICENSE EXCLUDES OR LIMITS LIABILITY OR CONSUMER RIGHTS THAT CANNOT LAWFULLY BE EXCLUDED OR LIMITED.
+
+9. General provisions and contact
+If any provision is unenforceable, the remaining provisions remain effective to the extent permitted by law. Applicable mandatory consumer and other legal protections remain in force. For licensing permissions and questions, contact Xerauq at contactxerauq@gmail.com.

@@ -1,0 +1,91 @@
+RUNTIME / IMPLEMENTATION DEPENDENCIES
+
+Kotlin standard library
+JetBrains and contributors · Apache-2.0
+Version managed by CodeAssist.
+https://kotlinlang.org/
+
+Okio · 3.18.2
+com.squareup.okio:okio
+Square and contributors · Apache-2.0
+https://github.com/square/okio
+
+Kadb Android · 2.1.5
+Original work: com.flyfishxu:kadb-android:2.1.5
+Flyfish Xu and contributors · Apache License 2.0
+This application distributes a modified version of Kadb. Modified by Xerauq: The wireless ADB pairing integration has been modified to utilize a native BoringSSL JNI adapter. Incoming ADB stream dispatch and connection-bound reverse TCP forwarding have also been added by Xerauq. Kadb and its applicable upstream license and attribution notices remain governed by the Apache License 2.0.
+https://github.com/flyfishxu/Kadb
+
+Eclipse JGit · 6.10.1.202505221210-r
+org.eclipse.jgit:org.eclipse.jgit
+Eclipse JGit copyright holders and contributors · EDL-1.0
+https://projects.eclipse.org/projects/technology.jgit
+https://gerrit.googlesource.com/jgit/+/refs/heads/stable-6.10/LICENSE
+
+SSH / SFTP
+JSch (maintained mwiede fork) · 2.28.8
+Original artifact: com.github.mwiede:jsch:2.28.8
+Atsuhiko Yamanaka, JCraft, Inc., Matthias Wiedemann, Jeremy Norris and contributors. BSD-style license; bundled JZlib (BSD-style) and jBCrypt (ISC) notices are provided separately.
+Android packaging retains the Java 8 base implementation and excludes desktop multi-release variants. No JSch source changes are made.
+https://github.com/mwiede/jsch/tree/jsch-2.28.8
+
+ADVERTISING SDK
+Unity Ads Android SDK · 4.22.0
+com.unity3d.ads:unity-ads
+Unity and respective third-party copyright holders. The SDK is governed by the applicable Unity terms and third-party licenses. See the Unity Ads legal notice.
+
+PAIRING IMPLEMENTATION
+
+BoringSSL · 0.20261105.0
+The BoringSSL Authors · Apache License 2.0 (see bundled upstream license and its additional notices).
+Native cryptographic implementation used for wireless ADB pairing, accessed through Xerauq's JNI adapter.
+https://github.com/google/boringssl/tree/0.20261105.0
+
+OTHER DECLARED IMPLEMENTATION DEPENDENCIES
+
+Bouncy Castle · 1.86
+org.bouncycastle:bcprov-jdk18on and bcpkix-jdk18on
+See bundled Bouncy Castle license.
+
+AndroidX Core · 1.17.0
+androidx.core:core
+Android Open Source Project and contributors · Apache-2.0
+
+AndroidX DocumentFile · 1.1.0
+androidx.documentfile:documentfile
+Android Open Source Project and contributors · Apache-2.0
+
+HiddenApiBypass · 6.1
+org.lsposed.hiddenapibypass:hiddenapibypass
+See applicable upstream license and attribution notices.
+
+Kotlin coroutines core JVM · 1.11.0
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm
+JetBrains and contributors · Apache-2.0
+
+HOST-PROVIDED / COMPILE-ONLY APIS
+
+Jetpack Compose runtime, foundation, UI and UI tooling preview · 1.11.2
+Material3 · 1.4.0
+Android Open Source Project and contributors · Apache-2.0
+https://developer.android.com/jetpack/androidx
+
+Kotlin coroutines core · 1.11.0
+JetBrains and contributors · Apache-2.0
+https://github.com/Kotlin/kotlinx.coroutines
+
+CodeAssist plugin-api, platform-core and plugin-ui-api · 3.4.0
+CodeAssist copyright holders and contributors · GPL-3.0-or-later for CodeAssist as a whole.
+The supplied CodeAssist LICENSE-EXCEPTION explicitly covers plugin-api and platform-core only (Classpath-exception-2.0). No broader exception is asserted for plugin-ui-api.
+https://github.com/tyron12233/CodeAssist
+
+NATIVE TERMINAL
+The project includes its own native PTY helper (arm64-v8a and x86_64). No separate third-party runtime is linked by that freestanding helper. Android supplies the system shell and utilities. The Android ARM64 Python runtime includes:
+CPython 3.14.10 · Python Software Foundation License and other bundled component notices.
+https://www.python.org/downloads/release/python-31410/
+pip 26.2.2 · MIT and its vendored dependency notices.
+https://pypi.org/project/pip/26.2.2/
+The Xerauq native launcher and Android integration are proprietary; the CPython and pip components retain their upstream licenses. The runtime payload includes upstream license files found in the official CPython archives and the unmodified pip wheel metadata. Bundled Python dependencies and vendored components retain their respective upstream license and attribution terms.
+
+INVENTORY SCOPE
+This notice identifies declared components and distinguishes host-provided APIs from implementation dependencies. Third-party components, including transitive dependencies, retain their respective upstream license terms. The Xerauq proprietary license does not supersede those terms.

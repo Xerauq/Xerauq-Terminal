@@ -1,0 +1,22 @@
+Unity Ads — Third-Party Software and Advertising Notice
+
+Xerauq Terminal incorporates the Unity Ads Android SDK, version 4.22.0 (com.unity3d.ads:unity-ads:4.22.0), to provide advertising in the standalone companion application.
+
+Unity, Unity Ads and associated names, logos and marks belong to their respective owners. The Unity Ads SDK and its third-party components remain the property of their respective copyright holders and are governed by their applicable license terms. All rights in those components are reserved by their respective rights holders, except as granted under the applicable licenses.
+
+The Unity Ads SDK is provided under the applicable Unity terms and third-party license conditions. Xerauq's proprietary software license does not replace, supersede or restrict any rights granted under those separate licenses. The use of Unity Ads does not imply sponsorship or endorsement of Xerauq Terminal by Unity.
+
+Unity may process information in connection with the provision, measurement and security of advertising, as described in its applicable privacy policies. For information about Unity's processing and available privacy choices, refer to the Game Player and App User Privacy Policy and Xerauq Terminal's Privacy Policy.
+
+Official Unity legal resources:
+Unity Privacy Policy:
+https://unity.com/legal/privacy-policy
+
+Unity Game Player and App User Privacy Policy:
+https://unity.com/legal/game-player-and-app-user-privacy-policy
+
+Unity Advertising Additional Terms:
+https://unity.com/legal/one-operate-services-terms-of-service
+
+Unity Ads Android SDK 4.22.0 documentation:
+https://docs.unity.com/en-us/ads-android/4.22.0/sdk-integration
