@@ -31,7 +31,9 @@ internal fun vtSelectableFrame(frame: VtFrame): TerminalFrame {
                 } else runs.add(AnsiRun(start, text.length, style))
             }
         }
-        if (index < rows.lastIndex) text.append('\n')
+        if (index < rows.lastIndex && (frame.alternate || wrapped.getOrNull(index + 1) != true)) {
+            text.append('\n')
+        }
     }
     return TerminalFrame(text.toString(), runs)
 }

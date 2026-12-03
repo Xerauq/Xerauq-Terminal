@@ -63,12 +63,24 @@ Kotlin coroutines core JVM · 1.11.0
 org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm
 JetBrains and contributors · Apache-2.0
 
-HOST-PROVIDED / COMPILE-ONLY APIS
+SHARED ANDROID UI RUNTIME
 
-Jetpack Compose runtime, foundation, UI and UI tooling preview · 1.11.2
+AndroidX Activity / Activity KTX · 1.7.1
+Android Open Source Project and contributors · Apache-2.0
+Used by the standalone terminal host. The Apache-2.0 text is bundled.
+https://developer.android.com/jetpack/androidx/releases/activity
+
+Jetpack Compose runtime, foundation and UI · 1.11.2
 Material3 · 1.4.0
 Android Open Source Project and contributors · Apache-2.0
 https://developer.android.com/jetpack/androidx
+
+The standalone APK includes the shared UI runtime. CodeAssist continues to supply its UI runtime when hosting the plugin.
+
+HOST-PROVIDED / COMPILE-ONLY APIS
+
+Jetpack Compose UI tooling preview · 1.11.2
+Android Open Source Project and contributors · Apache-2.0
 
 Kotlin coroutines core · 1.11.0
 JetBrains and contributors · Apache-2.0

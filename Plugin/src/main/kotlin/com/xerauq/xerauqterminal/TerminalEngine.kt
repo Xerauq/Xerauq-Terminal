@@ -1,20 +1,13 @@
 package com.xerauq.xerauqterminal
 
 import android.content.Context
-import dev.ide.plugin.Plugin
-import dev.ide.plugin.PluginRegistration
 import java.io.File
 import java.io.InputStreamReader
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
-class TerminalEngine : Plugin {
-    override fun register(reg: PluginRegistration) { TerminalHost.registration = reg }
-    override fun dispose() { TerminalHost.dispose() }
-}
-
 internal object TerminalHost {
-    @Volatile var registration: PluginRegistration? = null
+    @Volatile var registration: TerminalEnvironment? = null
     private val ids = AtomicInteger()
     private val sessions = mutableListOf<ShellSession>()
     // A tool panel may be destroyed/recreated without unloading the engine. Keep
@@ -89,7 +82,7 @@ internal object TerminalHost {
         appContext?.packageManager?.getApplicationInfo("com.xerauq.xerauqterminal", 0)
         ?.nativeLibraryDir?.takeIf { it.isNotBlank() }?.let { File(it) }
     }.getOrNull()
-    private fun resolveTerminalHelper(reg: PluginRegistration): File? {
+    private fun resolveTerminalHelper(reg: TerminalEnvironment): File? {
         val registered = runCatching { reg.nativeLibrary("terminal")?.toFile() }.getOrNull()
         if (registered?.isFile == true && registered.canExecute()) return registered
         val candidate = runCatching { reg.nativeLibraryDir?.toFile()?.let { File(it, "libterminal.so") } }.getOrNull()
@@ -100,7 +93,7 @@ internal object TerminalHost {
     }
     // This candidate was built on ARM64 with an Android API 30 ELF note.
     // Never execute a project/cache copy; use the same installed paths as the original helper.
-    private fun resolveExperimentalPty(reg: PluginRegistration): File? {
+    private fun resolveExperimentalPty(reg: TerminalEnvironment): File? {
         if (!TerminalUpgradeFlags.PTY_V2 || android.os.Build.VERSION.SDK_INT < 30 ||
             android.os.Build.SUPPORTED_ABIS.firstOrNull() != "arm64-v8a" || !android.os.Process.is64Bit()) return null
         return sequenceOf(
@@ -248,7 +241,7 @@ internal class ShellSession(
     }
     fun sendVtFocus(focused: Boolean) {
         if (TerminalUpgradeFlags.XTERM_INPUT && usingPtyV2 && vtFrame()?.focusReporting == true)
-        sendBytes((if (focused) "\u001b[I" else "\u001b[O").toByteArray(Charsets.UTF_8), markInput = false)
+            sendBytes((if (focused) "\u001b[I" else "\u001b[O").toByteArray(Charsets.UTF_8), markInput = false)
     }
     @Volatile private var displayStartedAt = System.nanoTime()
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "terminal-input-$id").apply { isDaemon = true } }
@@ -420,7 +413,7 @@ internal class ShellSession(
                                 // Await that first layout off the main thread; a bounded wait
                                 // still permits a shell to start if no viewport is attached.
                                 if (TerminalUpgradeFlags.VT_EMULATION)
-                                initialViewportMeasured.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
+                                    initialViewportMeasured.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
                                 if (closed) return@Thread
                                 val size = synchronized(lock) { viewport }
                                 try {

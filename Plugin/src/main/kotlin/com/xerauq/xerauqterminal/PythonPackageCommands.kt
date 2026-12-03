@@ -120,7 +120,13 @@ internal object PythonPackageCommands {
                 if [ "${'$'}{1-}" = '-m' ] && [ "${'$'}{2-}" = 'pip' ]; then
                     typeset _xq_pip_status=0
                     __xq_python_exec "${'$'}@" || _xq_pip_status=${'$'}?
-                    __xq_python_refresh || printf '%s\n' 'Python command refresh failed; run pythoncmd --refresh.' >&2
+                    if __xq_python_refresh; then
+                        if [ "${'$'}_xq_pip_status" -eq 0 ] && [ "${'$'}{3-}" = 'install' ]; then
+                            printf '%s\n' 'Xerauq: Python command registry refreshed.' 'Registered Python commands can be called directly.' 'Use pythoncmd --list to view available package commands.'
+                        fi
+                    else
+                        printf '%s\n' 'Python command refresh failed; run pythoncmd --refresh.' >&2
+                    fi
                     return "${'$'}_xq_pip_status"
                 fi
                 __xq_python_exec "${'$'}@"

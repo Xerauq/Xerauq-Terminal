@@ -5,7 +5,6 @@ import android.os.Build
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
-import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 
@@ -24,10 +23,9 @@ internal object PythonRuntime {
         return try {
             val abi = Build.SUPPORTED_ABIS.firstOrNull { it == "arm64-v8a" || it == "x86_64" }
                 ?: error("Unsupported Python ABI")
-            val app = context.packageManager.getApplicationInfo(PACKAGE, 0)
             val root = File(privateHome, "cpython").apply { check(isDirectory || mkdirs()) }
             val base = "assets/python-runtime/$abi"
-            ZipFile(app.sourceDir).use { apk ->
+            PythonRuntimeCleanup.withApk(context, root, PACKAGE) { apk, installation ->
                 val metadata = apk.getEntry("$base.sha256") ?: error("Python asset manifest missing for $abi")
                 val digest = apk.getInputStream(metadata).bufferedReader().use { it.readLine() }?.trim().orEmpty()
                 check(digest.matches(Regex("[0-9a-f]{64}"))) { "Invalid Python asset manifest" }
@@ -88,6 +86,16 @@ internal object PythonRuntime {
                 }
                 val user = File(root, "packages-$VERSION-$abi").apply { check(isDirectory || mkdirs()) }
                 val temp = File(root, "tmp").apply { check(isDirectory || mkdirs()) }
+
+                PythonRuntimeCleanup.afterPrepare(
+                    context,
+                    root,
+                    abi,
+                    digest,
+                    installation,
+                    PACKAGE
+                )
+
                 Result(Ready(executable, target, user, temp))
             }
         } catch (e: Exception) {

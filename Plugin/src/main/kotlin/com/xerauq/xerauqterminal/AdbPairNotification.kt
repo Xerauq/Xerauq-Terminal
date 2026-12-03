@@ -45,7 +45,9 @@ internal class AdbPairNotification(
 
     fun start(): Boolean {
 
-        if (Build.VERSION.SDK_INT < 33 || manager == null || !manager.areNotificationsEnabled()) {
+        if (Build.VERSION.SDK_INT < 33 || manager == null ||
+            app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
+            !manager.areNotificationsEnabled()) {
             onStatus("Pairing notification unavailable. Enable CodeAssist notifications, or use split screen.")
             return false
         }
