@@ -31,7 +31,7 @@ internal object RemoteSyntax {
     fun fingerprint(key: ByteArray): String = "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(key))
     fun validFingerprint(value: String): Boolean = runCatching {
         value.startsWith("SHA256:") && value.length == 50 &&
-            Base64.getDecoder().decode(value.substring(7)).let { it.size == 32 && Base64.getEncoder().withoutPadding().encodeToString(it) == value.substring(7) }
+        Base64.getDecoder().decode(value.substring(7)).let { it.size == 32 && Base64.getEncoder().withoutPadding().encodeToString(it) == value.substring(7) }
     }.getOrDefault(false)
     fun safe(value: String): String = value.map { if (it.isISOControl() || it in '\u202a'..'\u202e' || it in '\u2066'..'\u2069') '�' else it }.joinToString("")
     fun words(line: String): List<String> {
@@ -60,7 +60,7 @@ internal object RemoteSyntax {
     }
 }
 
-private class PinnedHost(private val expected: String) : HostKeyRepository {
+internal class PinnedHost(private val expected: String) : HostKeyRepository {
     @Volatile var observed: String? = null; private set
     override fun check(host: String, key: ByteArray): Int {
         val actual = RemoteSyntax.fingerprint(key); observed = actual
@@ -123,9 +123,9 @@ internal class RemoteTerminal(private val request: RemoteRequest, private val pr
             s.setConfig("host_certificate_to_key_fallback", "no")
             s.setConfig("PreferredAuthentications", if (request.keyPath.isBlank()) "password" else "publickey")
             s.setConfig("server_host_key", when (request.hostAlgorithm) {
-                "Auto" -> "ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-512,rsa-sha2-256"
-                "RSA (SHA-2)" -> "rsa-sha2-512,rsa-sha2-256"
-                else -> request.hostAlgorithm
+                    "Auto" -> "ssh-ed25519,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-512,rsa-sha2-256"
+                    "RSA (SHA-2)" -> "rsa-sha2-512,rsa-sha2-256"
+                    else -> request.hostAlgorithm
             })
             s.setConfig("ssh-ed25519", "com.jcraft.jsch.bc.SignatureEd25519")
             s.setConfig("ssh-ed448", "com.jcraft.jsch.bc.SignatureEd448")
@@ -133,13 +133,13 @@ internal class RemoteTerminal(private val request: RemoteRequest, private val pr
             s.setConfig("compression.c2s", "none"); s.setConfig("compression.s2c", "none")
             s.serverAliveInterval = 15000; s.serverAliveCountMax = 3
             s.setSocketFactory(object : SocketFactory {
-                override fun createSocket(host: String, port: Int): Socket {
-                    val candidate = Socket(); socket = candidate
-                    try { ensureOpen(); candidate.connect(InetSocketAddress(host, port), 15000); ensureOpen(); return candidate }
-                    catch (e: Exception) { runCatching { candidate.close() }; throw e }
-                }
-                override fun getInputStream(socket: Socket) = socket.getInputStream()
-                override fun getOutputStream(socket: Socket) = socket.getOutputStream()
+                    override fun createSocket(host: String, port: Int): Socket {
+                        val candidate = Socket(); socket = candidate
+                        try { ensureOpen(); candidate.connect(InetSocketAddress(host, port), 15000); ensureOpen(); return candidate }
+                        catch (e: Exception) { runCatching { candidate.close() }; throw e }
+                    }
+                    override fun getInputStream(socket: Socket) = socket.getInputStream()
+                    override fun getOutputStream(socket: Socket) = socket.getOutputStream()
             })
             if (request.keyPath.isBlank()) s.setPassword(request.secret)
             output("Connecting to ${RemoteSyntax.safe(request.user)}@${RemoteSyntax.safe(request.host)}:${request.port}…\r\n")
@@ -206,13 +206,13 @@ private class SftpCommands(private val channel: ChannelSftp, private var local: 
                 "lpwd" -> { count(0); print(local.absolutePath) }
                 "cd" -> { count(1); channel.cd(rp(0)) }
                 "lcd" -> { count(1); val dir = lp(0); require(dir.isDirectory) { "Local directory not found." }; local = dir.canonicalFile }
-                "ls" -> { count(0,1); var n = 0; channel.ls(if (args.isEmpty()) "." else rp(0)) { entry ->
-                    if (n++ >= 5000) { print("[Listing limited to 5000 entries]"); ChannelSftp.LsEntrySelector.BREAK }
-                    else { print(entry.longname); ChannelSftp.LsEntrySelector.CONTINUE }
+                "ls" -> { count(0, 1); var n = 0; channel.ls(if (args.isEmpty()) "." else rp(0)) { entry ->
+                        if (n++ >= 5000) { print("[Listing limited to 5000 entries]"); ChannelSftp.LsEntrySelector.BREAK }
+                        else { print(entry.longname); ChannelSftp.LsEntrySelector.CONTINUE }
                 } }
-                "lls" -> { count(0,1); val dir = if (args.isEmpty()) local else lp(0); val entries = dir.listFiles() ?: error("Cannot list local directory."); entries.take(5000).forEach { print(it.name + if (it.isDirectory) "/" else "") }; if (entries.size > 5000) print("[Listing limited to 5000 entries]") }
+                "lls" -> { count(0, 1); val dir = if (args.isEmpty()) local else lp(0); val entries = dir.listFiles() ?: error("Cannot list local directory."); entries.take(5000).forEach { print(it.name + if (it.isDirectory) "/" else "") }; if (entries.size > 5000) print("[Listing limited to 5000 entries]") }
                 "get" -> {
-                    count(1,2); val remote = rp(0); require(!channel.stat(remote).isDir) { "Only individual files are supported." }
+                    count(1, 2); val remote = rp(0); require(!channel.stat(remote).isDir) { "Only individual files are supported." }
                     val destination = if (args.size == 2) lp(1) else RemoteSyntax.localPath(local, remote.substringAfterLast('/').also { require(it.isNotEmpty() && it != "." && it != "..") })
                     require(destination.parentFile?.isDirectory == true) { "Local destination directory does not exist." }
                     val stream = Files.newOutputStream(destination.toPath(), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)
@@ -221,7 +221,7 @@ private class SftpCommands(private val channel: ChannelSftp, private var local: 
                     finally { if (!complete) print("Transfer incomplete; partial file retained at ${destination.absolutePath}") }
                     print("Downloaded ${destination.absolutePath}")
                 }
-                "put" -> { count(1,2); val source = lp(0); require(source.isFile && source.canRead()) { "Local file is unreadable." }; val target = if (args.size == 2) rp(1) else RemoteSyntax.remotePath(source.name); source.inputStream().use { channel.put(it, target, ChannelSftp.OVERWRITE) }; print("Uploaded $target") }
+                "put" -> { count(1, 2); val source = lp(0); require(source.isFile && source.canRead()) { "Local file is unreadable." }; val target = if (args.size == 2) rp(1) else RemoteSyntax.remotePath(source.name); source.inputStream().use { channel.put(it, target, ChannelSftp.OVERWRITE) }; print("Uploaded $target") }
                 "mkdir" -> { count(1); channel.mkdir(rp(0)) }
                 "rename" -> { count(2); channel.rename(rp(0), rp(1)) }
                 "rm" -> { count(1); channel.rm(rp(0)) }

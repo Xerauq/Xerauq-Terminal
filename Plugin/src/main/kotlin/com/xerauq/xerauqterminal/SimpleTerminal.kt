@@ -12,13 +12,13 @@ internal object SimpleTerminal {
     private data class Rule(val pattern: Regex, val note: Note)
 
     private fun rule(pattern: String, title: String, detail: String) =
-        Rule(Regex(pattern, RegexOption.IGNORE_CASE), Note(title, detail))
+    Rule(Regex(pattern, RegexOption.IGNORE_CASE), Note(title, detail))
 
     private val prompt = Regex("^(/.*?) [\\$#](?: (.*))?$")
     private val log =
-        Regex("^(?:(?:\\d{4}-)?\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}\\.\\d+\\s+\\d+\\s+\\d+\\s+([VDIWEFA])\\s+|([VDIWEFA])/)")
+    Regex("^(?:(?:\\d{4}-)?\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}:\\d{2}\\.\\d+\\s+\\d+\\s+\\d+\\s+([VDIWEFA])\\s+|([VDIWEFA])/)")
     private val datedLog =
-        Regex("""^(?:\d{4}-)?\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+\s+(\d+)\s+\d+\s+([VDIWEFA])\s+([^:]+):\s*(.*)$""")
+    Regex("""^(?:\d{4}-)?\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+\s+(\d+)\s+\d+\s+([VDIWEFA])\s+([^:]+):\s*(.*)$""")
     private val briefLog = Regex("""^([VDIWEFA])/([^(:]+)\s*(?:\(\s*(\d+)\s*\))?\s*:\s*(.*)$""")
 
     private data class LogSource(val tag: String, val pid: String)
@@ -62,7 +62,7 @@ internal object SimpleTerminal {
 
     private val listing = Regex("^[bcdlps-][rwxStTs-]{9}[+.]?\\s+")
     private val detailedListing =
-        Regex("^([bcdlps-][rwxStTs-]{9})[+.]?\\s+(\\d+)\\s+(\\S+)\\s+(\\S+)\\s+(\\d+(?:\\.\\d+)?[KMGTPE]?)\\s+(\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}(?::\\d{2})?|[A-Za-z]{3}\\s+\\d{1,2}\\s+(?:\\d{2}:\\d{2}|\\d{4}))\\s+(.+)$")
+    Regex("^([bcdlps-][rwxStTs-]{9})[+.]?\\s+(\\d+)\\s+(\\S+)\\s+(\\S+)\\s+(\\d+(?:\\.\\d+)?[KMGTPE]?)\\s+(\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}(?::\\d{2})?|[A-Za-z]{3}\\s+\\d{1,2}\\s+(?:\\d{2}:\\d{2}|\\d{4}))\\s+(.+)$")
     private val cdTypo = Regex(
         "^(?:/[^:]+/)?(?:sh|bash|mksh):\\s*cd(\\.\\.?):\\s*(?:inaccessible or not found|not found|command not found)(?:\\s.*)?$",
         RegexOption.IGNORE_CASE
@@ -81,7 +81,7 @@ internal object SimpleTerminal {
     private val whitespace = Regex("\\s+")
     private val dataCommands = setOf("cat", "echo", "printf", "head", "tail", "grep", "sed", "awk")
     private val resultCommands =
-        setOf("find", "wc", "sort", "uniq", "df", "du", "ps", "getprop", "id", "whoami", "which", "date", "free")
+    setOf("find", "wc", "sort", "uniq", "df", "du", "ps", "getprop", "id", "whoami", "which", "date", "free")
     private val rules = listOf(
         rule(
             "^Xerauq Terminal — Android local shell$",
@@ -526,9 +526,9 @@ internal object SimpleTerminal {
         "init" to "Creates a Git repository.",
         "clone" to "Copies a repository from another location.",
         "add" to "Selects file changes for the next commit.",
-        "commit" to "Saves selected changes as a Git commit.",
+        "commit" to "Saves staged changes as a Git commit. Unintended empty commits are prevented unless --allow-empty is specified. The --amend option replaces the latest commit, while --reset-author changes its author to the current committer identity and renews the author timestamp.",
         "log" to "Shows saved commits.",
-        "diff" to "Compares file changes.",
+        "diff" to "Compares file changes across the repository or selected files and directories. The --stat option summarizes changed files, insertions and deletions without displaying the full patch. Use -- PATH to inspect a specific path.",
         "branch" to "Lists or creates branches.",
         "checkout" to "Switches branches and may update working files.",
         "switch" to "Switches branches and may update working files.",
@@ -623,9 +623,9 @@ internal object SimpleTerminal {
         "init" to "Run git init in the folder you deliberately want to start tracking with Git.",
         "clone" to "Syntax: git clone URL [DIR]. Replace URL with the repository URL and optionally choose a new folder name.",
         "add" to "Example: git add README.md selects that file; git add . selects changes in the current folder. Review git status first.",
-        "commit" to "Example: git commit -m \"Describe your changes\" saves staged changes. Review git status first.",
+        "commit" to "Example: git commit -m \"Describe your changes\" saves staged changes. Use git commit --allow-empty -m \"Message\" to intentionally create an empty commit. Use git commit --amend --no-edit to replace the latest commit while retaining its message and author, or git commit --amend --reset-author --no-edit to also replace the author with the current committer identity. Review git status first. Amending rewrites commit history.",
         "log" to "Try git log -n 5 --oneline for the five most recent commits.",
-        "diff" to "Use git diff for unstaged changes or git diff --cached for staged changes.",
+        "diff" to "Use git diff for unstaged changes or git diff --cached for staged changes. Use git diff --stat for a compact summary. Add -- followed by one or more files or directories to inspect only those paths. Example: git diff -- README.md. Quoted wildcard patterns such as git diff -- '*.kt' select matching paths recursively. Combine --cached or --stat with path filtering as needed.",
         "branch" to "Run git branch to list branches; git branch NAME creates a branch with your chosen name.",
         "checkout" to "Syntax: git checkout BRANCH. Replace BRANCH with an existing branch name; check git status first.",
         "switch" to "Syntax: git switch BRANCH, or git switch -c NAME to create and switch to a new branch. Check git status first.",
@@ -657,12 +657,12 @@ internal object SimpleTerminal {
     )
     private val shellSyntax = Regex("[|;&<>`\\n]|\\$\\(")
     private val destructive =
-        Regex("(?:^|[\\s;|&])(?:rm|rmdir|dd|mkfs|truncate|shred)(?:\\s|$)|(?:^|\\s)adb\\s+uninstall(?:\\s|$)|(?:^|\\s)find\\b.*(?:-delete|-exec)|(?:^|\\s)git\\s+(?:reset|clean)(?:\\s|$)")
+    Regex("(?:^|[\\s;|&])(?:rm|rmdir|dd|mkfs|truncate|shred)(?:\\s|$)|(?:^|\\s)adb\\s+uninstall(?:\\s|$)|(?:^|\\s)find\\b.*(?:-delete|-exec)|(?:^|\\s)git\\s+(?:reset|clean)(?:\\s|$)")
 
     private fun words(command: String) = command.trim().split(whitespace, limit = 5)
     private fun commandName(command: String) = words(command).firstOrNull().orEmpty().substringAfterLast('/')
     private val crashPipeline =
-        Regex("""^(?:/system/bin/)?logcat\s+-b\s+crash\s+-d\s+-s\s+AndroidRuntime:E\s*\|\s*grep\s+-A\s+(\d+)\s+['"]FATAL EXCEPTION['"]\s*\|\s*tail\s+-n\s+(\d+)$""")
+    Regex("""^(?:/system/bin/)?logcat\s+-b\s+crash\s+-d\s+-s\s+AndroidRuntime:E\s*\|\s*grep\s+-A\s+(\d+)\s+['"]FATAL EXCEPTION['"]\s*\|\s*tail\s+-n\s+(\d+)$""")
 
     private fun crashPipelineHint(command: String): String? = crashPipeline.matchEntire(command.trim())?.let {
         "Reads saved Android crash errors, keeps each FATAL EXCEPTION and the next ${it.groupValues[1]} lines, then shows the last ${it.groupValues[2]} lines. Older or incomplete crash records may be included. This only reads logs."
@@ -705,8 +705,8 @@ internal object SimpleTerminal {
                     if (count != null) return null
                     liveCount = parts[i] == "-T"
                     count =
-                        parts.getOrNull(++i)?.takeIf { it.matches(Regex("[1-9][0-9]*")) && it.toIntOrNull() != null }
-                            ?: return null
+                    parts.getOrNull(++i)?.takeIf { it.matches(Regex("[1-9][0-9]*")) && it.toIntOrNull() != null }
+                    ?: return null
                 }
 
                 "-v" -> {
@@ -745,7 +745,7 @@ internal object SimpleTerminal {
     }
 
     private val processSearch =
-        Regex("""^(?:/system/bin/)?ps\s+-A\s*\|\s*(?:/system/bin/)?grep\s+-(E|F)\s+(['"])([A-Za-z0-9_.:-]+(?:\|[A-Za-z0-9_.:-]+)*)\2$""")
+    Regex("""^(?:/system/bin/)?ps\s+-A\s*\|\s*(?:/system/bin/)?grep\s+-(E|F)\s+(['"])([A-Za-z0-9_.:-]+(?:\|[A-Za-z0-9_.:-]+)*)\2$""")
 
     private fun processSearchHint(command: String): String? = processSearch.matchEntire(command.trim())?.let {
         val mode = it.groupValues[1]
@@ -763,24 +763,24 @@ internal object SimpleTerminal {
 
     private val processList = Regex("""^(?:/system/bin/)?ps\s+-A(?:\s+-o\s+PID,NAME)?$""")
     private fun processListHint(command: String): String? = if (processList.matches(command.trim()))
-        "Lists running processes that Android lets this shell see (-A). ${if (command.contains("PID,NAME")) "-o PID,NAME shows only the process ID and name." else "Use ps -A -o PID,NAME for a shorter list of process IDs and names."} A PID identifies a running process, not a permanently assigned app ID." else null
+    "Lists running processes that Android lets this shell see (-A). ${if (command.contains("PID,NAME")) "-o PID,NAME shows only the process ID and name." else "Use ps -A -o PID,NAME for a shorter list of process IDs and names."} A PID identifies a running process, not a permanently assigned app ID." else null
 
     private val adbProperties =
-        Regex("""^(?:/system/bin/)?getprop\s*\|\s*(?:/system/bin/)?grep\s+-i\s+(?:([A-Za-z0-9_]+)|'([A-Za-z0-9_]+)'|"([A-Za-z0-9_]+)")$""")
+    Regex("""^(?:/system/bin/)?getprop\s*\|\s*(?:/system/bin/)?grep\s+-i\s+(?:([A-Za-z0-9_]+)|'([A-Za-z0-9_]+)'|"([A-Za-z0-9_]+)")$""")
     private val androidVersions =
-        Regex("""^(?:/system/bin/)?getprop\s+ro\.build\.version\.release\s*;\s*(?:/system/bin/)?getprop\s+ro\.build\.version\.sdk$""")
+    Regex("""^(?:/system/bin/)?getprop\s+ro\.build\.version\.release\s*;\s*(?:/system/bin/)?getprop\s+ro\.build\.version\.sdk$""")
     private val singleProperty = Regex("""^(?:/system/bin/)?getprop\s+([a-zA-Z0-9_][a-zA-Z0-9_.-]*)$""")
     private val memoryRead =
-        Regex("""^(?:/system/bin/)?cat\s+/proc/meminfo(?:\s*\|\s*(?:/system/bin/)?head\s+-n\s+([1-9]\d*))?$""")
+    Regex("""^(?:/system/bin/)?cat\s+/proc/meminfo(?:\s*\|\s*(?:/system/bin/)?head\s+-n\s+([1-9]\d*))?$""")
     private val folderThenList = Regex("""^(?:/system/bin/)?pwd\s*;\s*(?:/system/bin/)?ls\s+-(?:la|al)$""")
     private val propertyRow = Regex("""^\[([^\]]+)\]:\s*\[(.*)\]$""")
     private val memoryRow = Regex("""^([A-Za-z_]+(?:\([A-Za-z_]+\))?):\s*(\d+)\s+kB$""")
     private val numericVersion = Regex("""^\d+(?:\.\d+)*$""")
     private val totalRow = Regex("""^total\s+\d+(?:\.\d+)?[KMGTPE]?$""", RegexOption.IGNORE_CASE)
     private val findByName =
-        Regex("""^(?:/system/bin/)?find\s+([A-Za-z0-9_./][A-Za-z0-9_./-]*)\s+-name\s+(?:'([A-Za-z0-9_.*?+ -]+)'|"([A-Za-z0-9_.*?+ -]+)"|([A-Za-z0-9_.+-]+))(?:\s+-print)?$""")
+    Regex("""^(?:/system/bin/)?find\s+([A-Za-z0-9_./][A-Za-z0-9_./-]*)\s+-name\s+(?:'([A-Za-z0-9_.*?+ -]+)'|"([A-Za-z0-9_.*?+ -]+)"|([A-Za-z0-9_.+-]+))(?:\s+-print)?$""")
     private val doctorCommand =
-        Regex("""^terminal_doctor(?:\s+(?:'([A-Za-z0-9_./ +()-]+)'|"([A-Za-z0-9_./ +()-]+)"|([A-Za-z0-9_./+-]+)))?$""")
+    Regex("""^terminal_doctor(?:\s+(?:'([A-Za-z0-9_./ +()-]+)'|"([A-Za-z0-9_./ +()-]+)"|([A-Za-z0-9_./+-]+)))?$""")
     private val gitStatusCommand = Regex("""^git\s+status(?:\s+(?:--short|-s))?$""")
     private val adbDevicesCommand = Regex("""^adb\s+devices(?:\s+-l)?$""")
     private val doctorHeader = Regex("""^Bytecode preflight \(ASM ([\d.]+) / Java (\d+) ceiling\)$""")
@@ -788,14 +788,14 @@ internal object SimpleTerminal {
     private val doctorClass = Regex("""^\s{2,}([^\r\n]+\.class)\s*$""")
     private val versionedClass = Regex("""^META-INF/versions/(\d+)/(.+\.class)$""")
     private val doctorTotals =
-        Regex("""^Scanned (\d+) JAR\(s\); (\d+) above threshold; (\d+) unreadable\. This is not an APK compatibility guarantee\.$""")
+    Regex("""^Scanned (\d+) JAR\(s\); (\d+) above threshold; (\d+) unreadable\. This is not an APK compatibility guarantee\.$""")
     private val adbDeviceRow = Regex("""^(\S+)\s+(device|offline|unauthorized|permission-required|busy)(?:\s+.*)?$""")
     private fun findHint(m: MatchResult): String {
         val root = m.groupValues[1]
         val pattern = m.groupValues.drop(2).first { it.isNotEmpty() }
         return "Searches ${if (root == ".") "your current folder" else root} and its subfolders. -name selects names matching $pattern." +
-                (if ('*' in pattern || '?' in pattern) " * matches any number of characters; ? matches one. Quotes let find handle the pattern instead of the shell." else "") +
-                " -print displays matching paths (also the default). Replace $pattern with the name or pattern you want, and $root with the starting folder. This search does not change files."
+        (if ('*' in pattern || '?' in pattern) " * matches any number of characters; ? matches one. Quotes let find handle the pattern instead of the shell." else "") +
+        " -print displays matching paths (also the default). Replace $pattern with the name or pattern you want, and $root with the starting folder. This search does not change files."
     }
 
     private fun findResult(line: String, root: String): Note? {
@@ -831,7 +831,7 @@ internal object SimpleTerminal {
             val major = it.groupValues[2]
             val path = it.groupValues[3]
             val archive = if (path.endsWith("/classes.jar") && path.substringBeforeLast('/').endsWith("-exploded"))
-                path.substringBeforeLast('/').substringAfterLast('/') + "/classes.jar" else path.substringAfterLast('/')
+            path.substringBeforeLast('/').substringAfterLast('/') + "/classes.jar" else path.substringAfterLast('/')
             return Note(
                 "Library above scanner limit",
                 "$archive contains a class with Java $java bytecode (class-file version $major)${ceiling?.let { limit -> ", above the scanner’s Java $limit limit" } ?: ""}. Bytecode is compiled code. Check the class entry below and compare this archive with any actual build error before changing dependencies."
@@ -854,9 +854,9 @@ internal object SimpleTerminal {
             val high = it.groupValues[2]
             val unread = it.groupValues[3]
             val action =
-                if (scanned == "0") "No JAR archives were checked. Verify the scan location or run terminal_doctor with the path to a JAR."
-                else if (high == "0" && unread == "0") "No bytecode above the scanner limit was found in the archives read. This is not a guarantee of APK compatibility."
-                else "If your project builds, no change is needed solely because of this scan. If a build fails with a matching library or class-file error, open More > Modules > select your module > Dependencies and check the selected version. Use a compatible library version or updated build tools. Do not delete libraries or caches just because they appear here."
+            if (scanned == "0") "No JAR archives were checked. Verify the scan location or run terminal_doctor with the path to a JAR."
+            else if (high == "0" && unread == "0") "No bytecode above the scanner limit was found in the archives read. This is not a guarantee of APK compatibility."
+            else "If your project builds, no change is needed solely because of this scan. If a build fails with a matching library or class-file error, open More > Modules > select your module > Dependencies and check the selected version. Use a compatible library version or updated build tools. Do not delete libraries or caches just because they appear here."
             return Note(
                 "Dependency scan results",
                 "$scanned archives checked; $high above the scanner limit; $unread could not be read. $action" + if (unread != "0") " For unreadable files, check the earlier read errors and the affected path." else ""
@@ -879,7 +879,7 @@ internal object SimpleTerminal {
         val state = m.groupValues[2]
         val port = endpoint.substringAfterLast(':', "").toIntOrNull()?.takeIf { it in 1..65535 }
         val address =
-            if (port != null) " Address: ${endpoint.substringBeforeLast(':')}; port: $port." else " Device identifier: $endpoint."
+        if (port != null) " Address: ${endpoint.substringBeforeLast(':')}; port: $port." else " Device identifier: $endpoint."
         val usb = endpoint.startsWith("usb:")
         return when (state) {
             "device" -> Note(
@@ -929,15 +929,15 @@ internal object SimpleTerminal {
         "git-status" -> "Git tracks project changes. Shows the current branch (line of development), changed files and untracked files. Run inside a Git repository; use git status --short for a compact list. This does not upload or change project files."
         "adb-devices" -> "ADB (Android Debug Bridge) communicates with Android devices. Lists registered wireless endpoints and attached USB ADB devices. Use adb -s SERIAL COMMAND to target a specific device."
         "adb-properties" -> adbProperties.matchEntire(command.trim())!!.groupValues.drop(1).first { it.isNotEmpty() }
-            .let { term ->
-                "Reads Android system settings (getprop), then uses | to pass them to grep -i, which keeps lines containing $term regardless of letter case." +
-                        (if (term.equals(
-                                "adb",
-                                ignoreCase = true
-                            )
-                        ) " ADB means Android Debug Bridge, a tool for connecting to and debugging Android." else "") +
-                        " Replace $term with another word to search different settings. This only reads settings; it does not change them."
-            }
+        .let { term ->
+            "Reads Android system settings (getprop), then uses | to pass them to grep -i, which keeps lines containing $term regardless of letter case." +
+            (if (term.equals(
+                        "adb",
+                        ignoreCase = true
+                    )
+                ) " ADB means Android Debug Bridge, a tool for connecting to and debugging Android." else "") +
+            " Replace $term with another word to search different settings. This only reads settings; it does not change them."
+        }
 
         "android-versions" -> "Shows two values: the Android version (getprop ro.build.version.release), then its API level (getprop ro.build.version.sdk). The semicolon (;) runs the second command after the first. The API level is the number Android uses to identify supported app features."
         "memory-info" -> memoryRead.matchEntire(command.trim())!!.groupValues[1].let { count ->
@@ -1025,8 +1025,8 @@ internal object SimpleTerminal {
     }
 
     private fun recognizedReadHint(command: String): String? =
-        crashPipelineHint(command) ?: crashTailHint(command) ?: logRequest(command)?.let(::logRequestHint)
-        ?: processSearchHint(command) ?: pidLookupHint(command) ?: processListHint(command) ?: specialReadHint(command)
+    crashPipelineHint(command) ?: crashTailHint(command) ?: logRequest(command)?.let(::logRequestHint)
+    ?: processSearchHint(command) ?: pidLookupHint(command) ?: processListHint(command) ?: specialReadHint(command)
 
     fun commandHint(command: String): String {
         recognizedReadHint(command)?.let { return it }
@@ -1035,20 +1035,20 @@ internal object SimpleTerminal {
         val name = commandName(command)
         val sub = if (name == "git" && parts.getOrNull(1) == "-C") {
             if (command.contains('"') || command.contains('\'')) "" else parts.getOrNull(3).orEmpty()
-                .substringBefore(' ')
+            .substringBefore(' ')
         } else parts.getOrNull(1).orEmpty().removePrefix("--")
         if (name == "cd.." || name == "cd.") return "There must be a space after cd. Use ${if (name == "cd..") "cd .. to go up one folder" else "cd . to stay in the current folder"}. Tap Run after typing the corrected command."
         val base = when (name) {
             "git" -> git[sub] ?: "Runs a Git command. Use git help to check the supported options."
             "adb" -> adb[sub] ?: "Runs an Android Debug Bridge command. Use adb help to check supported options."
             else -> commands[name]
-                ?: "This command is not recognized by Simple Terminal. Type terminal_help to see available tools. For a tool you know is installed, try its --help option to learn the syntax before running it."
+            ?: "This command is not recognized by Simple Terminal. Type terminal_help to see available tools. For a tool you know is installed, try its --help option to learn the syntax before running it."
         }
         return buildString {
             append(base)
             val usage = when (name) {
                 "git" -> gitUsage[sub]
-                    ?: "Run git help for supported commands. To use a different repository folder: git -C DIRECTORY status (replace DIRECTORY with its actual path)."
+                ?: "Run git help for supported commands. To use a different repository folder: git -C DIRECTORY status (replace DIRECTORY with its actual path)."
 
                 "adb" -> adbUsage[sub] ?: "Run adb help or open Tools > ADB setup."
                 else -> commandUsage[name]
@@ -1083,10 +1083,10 @@ internal object SimpleTerminal {
 
     private fun explainListing(line: String): Note {
         val fields = detailedListing.matchEntire(line)?.groupValues
-            ?: return Note(
-                "File details",
-                "The first character tells you the entry type (d = folder, - = regular file, l = link). The next nine characters show owner, group and other users’ permissions. The remaining columns depend on ls options; use ls -la for a standard detailed listing."
-            )
+        ?: return Note(
+            "File details",
+            "The first character tells you the entry type (d = folder, - = regular file, l = link). The next nine characters show owner, group and other users’ permissions. The remaining columns depend on ls options; use ls -la for a standard detailed listing."
+        )
         val mode = fields[1]
         val folder = mode[0] == 'd'
         val entry = fields[7]
@@ -1191,11 +1191,11 @@ internal object SimpleTerminal {
         val logPrefix = log.find(line)
         val level = logPrefix?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }
         val diagnostic =
-            if (logPrefix != null) line.substring(logPrefix.range.last + 1).substringAfter(':').trim() else line
+        if (logPrefix != null) line.substring(logPrefix.range.last + 1).substringAfter(':').trim() else line
         val source = if (level != null) logSource(line) else null
         if (source?.tag == "perf_hint" && diagnostic == "Session ID too large, must fit 32-bit integer") {
             val identify =
-                if (source.pid.isNotEmpty()) " To check which running process has PID ${source.pid}, use ps -p ${source.pid} -o PID,NAME. Replace ${source.pid} with the PID from a fresh log; old process IDs can disappear or be reused." else " Run ps -A to see visible running processes; this message has no process ID."
+            if (source.pid.isNotEmpty()) " To check which running process has PID ${source.pid}, use ps -p ${source.pid} -o PID,NAME. Replace ${source.pid} with the PID from a fresh log; old process IDs can disappear or be reused." else " Run ps -A to see visible running processes; this message has no process ID."
             return Note(
                 "Android performance session ID too large",
                 "Android’s performance manager (helps apps run smoothly) received a session number larger than its 32-bit limit. Android logs it and continues at this check. This alone is not a crash or proof of a bug in your project. If everything works, no fix is needed. If you notice lag or crashes, restart the affected app, check for updates, and run logcat -b crash -d for fresh crash details.$identify"
@@ -1255,13 +1255,13 @@ internal object SimpleTerminal {
         helpResponse[0] to Note(
             "Available tools — Files and folders",
             "ls — Lists files and folders. Example: ls -la (includes hidden files and details).\n" +
-                    "cd — Changes folders. Example: cd plugin (replace plugin with your folder name). Use cd .. to go up one folder.\n" +
-                    "pwd — Shows your current folder. Example: pwd.\n" +
-                    "grep — Finds matching lines and their numbers with -n. Example: grep -n 'word' README.md (replace word with your search text and README.md with your file name).\n" +
-                    "find — Finds files in this folder and its subfolders. Example: find . -name 'README.md' (replace README.md with your file name).\n" +
-                    "cat — Reads a file. Example: cat README.md (replace README.md with your file name).\n" +
-                    "Pipe (|) — Sends results to another command. Example: ls | grep plugin (replace plugin with your search text).\n" +
-                    "Redirects — Save results. Example: ls > listing.txt (overwrites) or ls >> listing.txt (appends). Replace listing.txt with your output file name."
+            "cd — Changes folders. Example: cd plugin (replace plugin with your folder name). Use cd .. to go up one folder.\n" +
+            "pwd — Shows your current folder. Example: pwd.\n" +
+            "grep — Finds matching lines and their numbers with -n. Example: grep -n 'word' README.md (replace word with your search text and README.md with your file name).\n" +
+            "find — Finds files in this folder and its subfolders. Example: find . -name 'README.md' (replace README.md with your file name).\n" +
+            "cat — Reads a file. Example: cat README.md (replace README.md with your file name).\n" +
+            "Pipe (|) — Sends results to another command. Example: ls | grep plugin (replace plugin with your search text).\n" +
+            "Redirects — Save results. Example: ls > listing.txt (overwrites) or ls >> listing.txt (appends). Replace listing.txt with your output file name."
         ),
         helpResponse[1] to Note(
             "Available tools — Git (change tracking)",
@@ -1325,7 +1325,7 @@ internal object SimpleTerminal {
     }
 
     private val runtimeLine =
-        Regex("""^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(\d+)\s+\d+\s+[EF]\s+AndroidRuntime:\s*(.*)$""")
+    Regex("""^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(\d+)\s+\d+\s+[EF]\s+AndroidRuntime:\s*(.*)$""")
     private val runtimeProcess = Regex("""^Process: ([^,]+), PID: (\d+)$""")
     private val runtimeException = Regex("""^(?:Caused by:\s*)?([\w.$]*(?:Exception|Error|Throwable))(?::\s*(.*))?$""")
 
@@ -1382,7 +1382,7 @@ internal object SimpleTerminal {
         }
         val count = if (records.size == 1) "" else " (${records.size} crash records)"
         val thread =
-            if (r.thread == "main") " on its main thread" else if (r.thread.isNotEmpty()) " on thread ${r.thread}" else ""
+        if (r.thread == "main") " on its main thread" else if (r.thread.isNotEmpty()) " on thread ${r.thread}" else ""
         val where = when {
             r.frames.any { it.contains("dev.ide.ui.screens.countdown.") } -> " The trace points to the countdown screen."
             else -> ""
@@ -1396,23 +1396,23 @@ internal object SimpleTerminal {
                         "draw",
                         ignoreCase = true
                     )
-                }) " The trace shows screen drawing code, but does not establish the cause." else where
+            }) " The trace shows screen drawing code, but does not establish the cause." else where
             detail =
-                "Only part of a crash report is available (PID ${r.pid}).$drawing The original error is missing. Try logcat -b crash -d without grep or tail. If it is still missing, the older lines may no longer be available."
+            "Only part of a crash report is available (PID ${r.pid}).$drawing The original error is missing. Try logcat -b crash -d without grep or tail. If it is still missing, the older lines may no longer be available."
         } else if (r.exception.endsWith("IllegalArgumentException") && r.message.contains("ending radius must be > 0") && r.frames.any {
                 it.contains(
                     "RadialGradient"
                 )
-            }) {
+        }) {
             heading = "Crash — Invalid drawing size$count"
             detail =
-                "$app crashed$thread because a circular color gradient had an invalid radius.$where If this is your code, search for RadialGradient or radialGradient and make sure its radius is greater than zero before drawing. Skip drawing until the layout has a valid size. If you are using CodeAssist, update it and retry the same screen."
+            "$app crashed$thread because a circular color gradient had an invalid radius.$where If this is your code, search for RadialGradient or radialGradient and make sure its radius is greater than zero before drawing. Skip drawing until the layout has a valid size. If you are using CodeAssist, update it and retry the same screen."
         } else if (r.exception.endsWith("AbstractMethodError") && r.message.contains("LifecycleEventObserver.onStateChanged")) {
             heading = "Crash — Missing lifecycle method$count"
             val plugin =
-                if (r.message.contains("com.xerauq.xerauqcodingagent.")) " The affected class belongs to Xerauq Coding Agent." else ""
+            if (r.message.contains("com.xerauq.xerauqcodingagent.")) " The affected class belongs to Xerauq Coding Agent." else ""
             detail =
-                "$app crashed$thread because a required app-state callback is missing at runtime.$plugin Try updating the affected plugin or app and reopening it. If you are building the plugin, search your code for LifecycleEventObserver and onStateChanged (called when an app changes state). Check that the callback is implemented and the AndroidX Lifecycle version matches the host. If it fails only with R8 (the code optimizer) enabled, check that its keep rules preserve onStateChanged. Rebuild and test. Lines starting with at show where code ran; Suppressed is extra diagnostic context, not another crash."
+            "$app crashed$thread because a required app-state callback is missing at runtime.$plugin Try updating the affected plugin or app and reopening it. If you are building the plugin, search your code for LifecycleEventObserver and onStateChanged (called when an app changes state). Check that the callback is implemented and the AndroidX Lifecycle version matches the host. If it fails only with R8 (the code optimizer) enabled, check that its keep rules preserve onStateChanged. Rebuild and test. Lines starting with at show where code ran; Suppressed is extra diagnostic context, not another crash."
         } else {
             heading = "Crash — ${r.exception.substringAfterLast('.')} $count".trim()
             val diagnosis = rules.firstOrNull {
@@ -1426,7 +1426,7 @@ internal object SimpleTerminal {
             }. ${diagnosis?.detail ?: "Reopen the affected app and repeat the action. If it crashes again, read the first exception and search your project for the named class or method. Use the fresh log to narrow down the cause before editing code."}"
         }
         val times =
-            if (records.size > 1) " Recorded from ${r.time} to ${records.last().time}." else " Recorded ${r.time}."
+        if (records.size > 1) " Recorded from ${r.time} to ${records.last().time}." else " Recorded ${r.time}."
         return Note(heading, "$detail$times Tap the details below to view the original log.")
     }
 
@@ -1437,7 +1437,7 @@ internal object SimpleTerminal {
         var end = first.end
         while (!first.partial && first.process.isNotEmpty() && end < output.length) {
             val nextStart =
-                if (output.startsWith("--\n", end)) end + 3 else if (output.startsWith("--\r\n", end)) end + 4 else end
+            if (output.startsWith("--\n", end)) end + 3 else if (output.startsWith("--\r\n", end)) end + 4 else end
             val next = readCrash(output, nextStart) ?: break
             if (next.partial || next.pid == records.last().pid || crashSignature(first) != crashSignature(next)) break
             records.add(next)
@@ -1453,7 +1453,7 @@ internal object SimpleTerminal {
     }
 
     private val nativeLine =
-        Regex("""^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(\d+)\s+\d+\s+[EF]\s+(libc|DEBUG)\s*:\s*(.*)$""")
+    Regex("""^(\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d+)\s+(\d+)\s+\d+\s+[EF]\s+(libc|DEBUG)\s*:\s*(.*)$""")
     private val fatalSignal = Regex("""^Fatal signal (\d+) \((SIG[A-Z0-9]+)\).*\bpid (\d+) \(([^)]+)\).*$""")
     private val debugSignal = Regex("""^signal (\d+) \((SIG[A-Z0-9]+)\).*""")
     private val nativePid = Regex("""^pid: (\d+),.*""")
@@ -1461,7 +1461,7 @@ internal object SimpleTerminal {
     private val nativeRegister = Regex("""^(?:x\d+|r\d+|lr|sp|pc|esr|pst|vg)\s+[0-9a-fA-F]{8,}(?:\s+.*)?$""")
     private val nativeFrameCount = Regex("""^\d+ total frames$""")
     private val nativeMetadata =
-        Regex("""^(?:Build fingerprint:|Kernel Release:|Revision:|ABI:|Processor:|Timestamp:|Process uptime:|uid:|esr:|tagged_addr_ctrl:|pac_enabled_keys:|Note: To display stack pointer information|pbtombstone --display-sp)""")
+    Regex("""^(?:Build fingerprint:|Kernel Release:|Revision:|ABI:|Processor:|Timestamp:|Process uptime:|uid:|esr:|tagged_addr_ctrl:|pac_enabled_keys:|Note: To display stack pointer information|pbtombstone --display-sp)""")
     private val mmapBytes = Regex("""\bmmap\([^,]*,\s*(\d+)\s*,""")
     private val r8Version = Regex("""(?:^|\s)com\.android\.tools\.r8\.R8\s+--version(?:\s|$)""")
 
@@ -1491,9 +1491,9 @@ internal object SimpleTerminal {
             if (m.groupValues[3] != "DEBUG") return false
             val text = m.groupValues[4]
             return isExecutable(m) || text.startsWith("Cmdline: ") || nativePid.matches(text) ||
-                    text.startsWith("Abort message: ") || debugSignal.matches(text) || text == "backtrace:" ||
-                    nativeFrame.matches(text) || nativeRegister.matches(text) || nativeFrameCount.matches(text) ||
-                    nativeMetadata.containsMatchIn(text)
+            text.startsWith("Abort message: ") || debugSignal.matches(text) || text == "backtrace:" ||
+            nativeFrame.matches(text) || nativeRegister.matches(text) || nativeFrameCount.matches(text) ||
+            nativeMetadata.containsMatchIn(text)
         }
         if (signalLine == null && !isHeader(first) && !isReportFragment(first)) return null
         val time = first.groupValues[1]
@@ -1535,7 +1535,7 @@ internal object SimpleTerminal {
 
         if (signalLine != null && (targetPid != initialPid || (signal.isNotEmpty() && signal != initialSignal))) return signalOnly()
         val program = executable.ifEmpty { targetName.ifEmpty { command.substringBefore(' ') } }.substringAfterLast('/')
-            .ifEmpty { initialProgram }
+        .ifEmpty { initialProgram }
         return NativeCrash(
             at, time, targetPid, program,
             signal.ifEmpty { initialSignal }, command, abort, true, missingHeader
@@ -1559,15 +1559,15 @@ internal object SimpleTerminal {
         val memory = first.abort.contains("Out of memory", ignoreCase = true)
         val mapped = mmapBytes.find(first.abort)?.groupValues?.get(1)?.toLongOrNull()
         val size =
-            mapped?.let { if (it % 1073741824L == 0L && it > 0) "${it / 1073741824L} GiB" else if (it % 1048576L == 0L && it > 0) "${it / 1048576L} MiB" else "$it bytes" }
+        mapped?.let { if (it % 1073741824L == 0L && it > 0) "${it / 1073741824L} GiB" else if (it % 1048576L == 0L && it > 0) "${it / 1048576L} MiB" else "$it bytes" }
         val codeAssistR8 =
-            r8 && Regex("""/(?:data/user/\d+|data/user_de/\d+|data/data)/com\.tyron\.code/""").containsMatchIn(first.command)
+        r8 && Regex("""/(?:data/user/\d+|data/user_de/\d+|data/data)/com\.tyron\.code/""").containsMatchIn(first.command)
         val note = when {
             codeAssistR8 && memory && size != null -> Note(
                 "Build tool — Memory allocation failed$count",
                 "CodeAssist’s R8 (the tool that shrinks and optimizes Android apps) could not start its version check because Android could not reserve $size of memory. This is a build-tool startup failure, not a source-code error or proof that storage is full.\n" +
-                        "Try rebuilding first if this is an old log or you have already changed the memory setting. If a fresh build fails, open More (three dots) > Settings > Build Runtime. Keep R8 execution on Forked VM and lower R8 forked-VM heap one step (a smaller JVM heap means a smaller memory limit). Reopen the project and rebuild.\n" +
-                        "Still failing? Try Low memory mode > On, reopen the project and retry. Save the new crash log if it continues. Clearing storage caches is not a fix for this memory reservation failure."
+                "Try rebuilding first if this is an old log or you have already changed the memory setting. If a fresh build fails, open More (three dots) > Settings > Build Runtime. Keep R8 execution on Forked VM and lower R8 forked-VM heap one step (a smaller JVM heap means a smaller memory limit). Reopen the project and rebuild.\n" +
+                "Still failing? Try Low memory mode > On, reopen the project and retry. Save the new crash log if it continues. Clearing storage caches is not a fix for this memory reservation failure."
             )
 
             r8 && memory && size != null -> Note(
@@ -1577,7 +1577,7 @@ internal object SimpleTerminal {
 
             memory -> Note(
                 "Native crash — Memory allocation failed$count",
-                "${first.program.ifEmpty { "A native program" }} could not allocate${size?.let { " or reserve $it of" } ?: ""} memory. Try closing other apps and restarting the affected program. If it repeats, check the affected tool’s memory settings and reduce its workload. Capture a fresh log to check whether the same allocation is failing.")
+            "${first.program.ifEmpty { "A native program" }} could not allocate${size?.let { " or reserve $it of" } ?: ""} memory. Try closing other apps and restarting the affected program. If it repeats, check the affected tool’s memory settings and reduce its workload. Capture a fresh log to check whether the same allocation is failing.")
 
             first.abort.isNotEmpty() -> Note(
                 "Native crash$count",
@@ -1594,10 +1594,10 @@ internal object SimpleTerminal {
             )
         }
         val times =
-            if (records.size > 1) " Recorded from ${first.time} to ${records.last().time}." else " Recorded ${first.time}."
+        if (records.size > 1) " Recorded from ${first.time} to ${records.last().time}." else " Recorded ${first.time}."
         val raw = output.substring(offset, end)
         val partial =
-            if (records.any { it.missingHeader }) " A report starts partway through; run logcat -b crash -d if you need the earlier lines." else ""
+        if (records.any { it.missingHeader }) " A report starts partway through; run logcat -b crash -d if you need the earlier lines." else ""
         return Block(
             note.copy(detail = note.detail + partial + times),
             raw,
@@ -1674,7 +1674,7 @@ internal object SimpleTerminal {
                 ) else classify(line, "git", "status", false, logMode)
 
                 "adb-properties", "properties" -> propertyRow.matchEntire(text)
-                    ?.let { usbPropertyNote(it.groupValues[1], it.groupValues[2]) }
+                ?.let { usbPropertyNote(it.groupValues[1], it.groupValues[2]) }
 
                 "android-versions" -> {
                     when {
@@ -1749,7 +1749,7 @@ internal object SimpleTerminal {
                 val search = processSearch.matchEntire(command)
                 val special = specialReadKind(command)
                 val repeatedPrompt =
-                    special != null && prompt.matchEntire(lineAt(end))?.groupValues?.get(2)?.trim() == command
+                special != null && prompt.matchEntire(lineAt(end))?.groupValues?.get(2)?.trim() == command
                 val isLog = commandName(command) == "logcat"
                 fun validFollowing(at: Int): Boolean {
                     if (at >= output.length) return false
@@ -1777,35 +1777,35 @@ internal object SimpleTerminal {
                         else -> false
                     }
                     return if (isLog) validLog(at) else prompt.matches(next) ||
-                            Regex("""^\s*(?:\S+\s+\d+\s+.*|\d+\s+\S.*|PID\s+NAME|USER\s+PID\s+.*)$""").matches(next)
+                    Regex("""^\s*(?:\S+\s+\d+\s+.*|\d+\s+\S.*|PID\s+NAME|USER\s+PID\s+.*)$""").matches(next)
                 }
 
                 val redraw = marker && clipped.isNotEmpty() && command.endsWith(clipped) &&
-                        (validFollowing(echoEnd) || (echoEnd == output.length && output.endsWith('\n')) ||
-                                (echoEnd < output.length && (prompt.matches(lineAt(echoEnd)) || lineAt(echoEnd).isBlank())))
+                (validFollowing(echoEnd) || (echoEnd == output.length && output.endsWith('\n')) ||
+                    (echoEnd < output.length && (prompt.matches(lineAt(echoEnd)) || lineAt(echoEnd).isBlank())))
                 val standalone = validFollowing(end)
                 if (redraw || standalone || repeatedPrompt) {
                     flush(); current = null
                     name = commandName(command); sub = words(command).getOrNull(1).orEmpty(); complex =
-                        false; classified.clear()
+                    false; classified.clear()
                     resetSpecial(command)
                     processQuery = search?.groupValues?.get(3)
                     pidQuery = pidLookup.matchEntire(command)?.groupValues?.get(1)
                     processHadOutput = false
                     liveCrashLog = logRequest(command)?.let { it.buffer == "crash" && !it.dump } == true
                     val detail =
-                        if (redraw) "$pipelineHint The shell shortened the displayed command to fit the long prompt; the command text itself was not shortened. Tap the command below to switch between the full and shortened versions." else pipelineHint
+                    if (redraw) "$pipelineHint The shell shortened the displayed command to fit the long prompt; the command text itself was not shortened. Tap the command below to switch between the full and shortened versions." else pipelineHint
                     val stop = if (redraw || repeatedPrompt) echoEnd else end
                     val display = if (redraw || repeatedPrompt) command + "\n" else full
                     val explanation =
-                        if (repeatedPrompt && !redraw) "$detail The shell echoed the command twice; tap below to see the original display." else detail
+                    if (repeatedPrompt && !redraw) "$detail The shell echoed the command twice; tap below to see the original display." else detail
                     result.add(Block(Note("Command entered", explanation), output.substring(offset, stop), display))
                     offset = stop
                     continue
                 }
             }
             val crash = if (logMode || name == "logcat" || name.isEmpty())
-                crashBlock(output, offset) ?: nativeCrashBlock(output, offset) else null
+            crashBlock(output, offset) ?: nativeCrashBlock(output, offset) else null
             if (crash != null) {
                 flush(); current = null
                 result.add(crash)
@@ -1856,11 +1856,11 @@ internal object SimpleTerminal {
                 processHadOutput = false
                 liveCrashLog = logRequest(command)?.let { it.buffer == "crash" && !it.dump } == true
                 complex =
-                    shellSyntax.containsMatchIn(command) && processQuery == null && recognizedReadHint(command) == null
+                shellSyntax.containsMatchIn(command) && processQuery == null && recognizedReadHint(command) == null
                 classified.clear()
                 if (command.isBlank()) {
                     val folder =
-                        "You are in ${match.groupValues[1]}. The $ or # means the shell is ready. Type only the next command, not the prompt."
+                    "You are in ${match.groupValues[1]}. The $ or # means the shell is ready. Type only the next command, not the prompt."
                     if (emptySearch) Note(
                         "No matching processes — shell ready",
                         "No lines were returned by the process search. Run ps -A without grep to see what Android lets this shell see, then check the app name. A plugin may run inside CodeAssist rather than as a separate process. No match does not prove an app is stopped or missing. $folder"
@@ -1891,9 +1891,9 @@ internal object SimpleTerminal {
                 if (classified.size < 1024 && line.length < 512) classified[line] = it
             }
             if (match == null && line.isNotBlank() && (processQuery != null || pidQuery != null) && note.title != "Process list columns") processHadOutput =
-                true
+            true
             if (match == null && line.isNotBlank() && (readKind == "find-name" || readKind == "adb-devices") && note.title != "ADB device check") specialHadOutput =
-                true
+            true
             val effective = if (note == blank) current ?: blank else note
             if (effective != current) {
                 flush(); current = effective

@@ -1,6 +1,5 @@
 package com.xerauq.xerauqterminal
 
-
 internal data class VtCell(val text: String = " ", val style: AnsiStyle = AnsiStyle(), val width: Int = 1)
 internal data class VtFrame(
     val rows: Int, val columns: Int, val lines: List<List<VtCell>>,
@@ -26,7 +25,7 @@ internal class VtScreen(rows: Int, columns: Int) {
         cells: Collection<VtCell>, var wrappedFromPrevious: Boolean = false,
         var clearedPadding: Boolean = false, var wrapPadding: Int = 0
     ) :
-        ArrayList<VtCell>(cells)
+    ArrayList<VtCell>(cells)
 
     private class Buffer(
         var lines: MutableList<ScreenRow>, var row: Int = 0, var col: Int = 0,
@@ -84,7 +83,7 @@ internal class VtScreen(rows: Int, columns: Int) {
         visible, alt, applicationCursor, applicationKeypad,
         if (alt) emptyList() else primaryHistory.toList(), historyStart, historyGeneration,
         if (alt) 0 else (primaryHistory.asSequence() + b.lines.asSequence())
-            .takeWhile { it.clearedPadding && it.all { cell -> cell == VtCell() } }.count(),
+        .takeWhile { it.clearedPadding && it.all { cell -> cell == VtCell() } }.count(),
         !alt && welcomeAfterClear, mouseMode, sgrMouse, bracketedPaste, focusReporting,
         cursorStyle, reverseVideo, backspaceSendsBs,
         if (alt) emptyList() else primaryHistory.map { it.wrappedFromPrevious }, b.lines.map { it.wrappedFromPrevious },
@@ -92,8 +91,13 @@ internal class VtScreen(rows: Int, columns: Int) {
     ).also { cached = it }
 
     @Synchronized
-    fun commandPrompt(): String? {
+    fun commandPrompt(observedPrompt: String? = null): String? {
         if (alt || mouseMode != 0 || applicationCursor || applicationKeypad) return null
+
+        if (observedPrompt != null && isPathPrompt(observedPrompt)) {
+            return observedPrompt.trimEnd(' ') + " "
+        }
+
         val line = logicalCursorText()
         return if (isPathPrompt(line)) line.trimEnd(' ') + " " else null
     }
@@ -161,12 +165,12 @@ internal class VtScreen(rows: Int, columns: Int) {
     }
 
     private fun hasCompletePrompt(prompt: String): Boolean =
-        logicalCursorText().trimEnd(' ') == prompt.trimEnd(' ')
+    logicalCursorText().trimEnd(' ') == prompt.trimEnd(' ')
 
     private fun isPathPrompt(value: String): Boolean {
         val text = value.trimEnd(' ')
         return text.length in 3..8191 && text.startsWith('/') &&
-                (text.endsWith(" $") || text.endsWith(" #")) && text.all { it in ' '..'~' }
+        (text.endsWith(" $") || text.endsWith(" #")) && text.all { it in ' '..'~' }
     }
 
     private fun restorePromptForClear(prompt: String): Boolean {
@@ -235,7 +239,7 @@ internal class VtScreen(rows: Int, columns: Int) {
                 repeat(minOf(nr - buf.lines.size, primaryHistory.size)) {
                     val saved = primaryHistory.removeLast().also { historyCells -= it.size }
                     val line =
-                        ScreenRow(saved.take(nc), saved.wrappedFromPrevious, saved.clearedPadding, saved.wrapPadding)
+                    ScreenRow(saved.take(nc), saved.wrappedFromPrevious, saved.clearedPadding, saved.wrapPadding)
                     while (line.size < nc) line.add(VtCell())
                     repair(line); buf.lines.add(0, line); buf.row++; buf.savedRow++
                 }
@@ -262,7 +266,7 @@ internal class VtScreen(rows: Int, columns: Int) {
         val cursorIndex = oldHistorySize + primary.row
         val savedIndex = oldHistorySize + primary.savedRow
         val last = maxOf(primary.row, primary.savedRow, primary.lines.indexOfLast { line ->
-            line.any { it != blank }
+                line.any { it != blank }
         })
         val source = primaryHistory.toList() + primary.lines.take(last + 1)
         val result = ArrayList<ScreenRow>()
@@ -414,19 +418,19 @@ internal class VtScreen(rows: Int, columns: Int) {
 
     private fun move(row: Int, col: Int, relativeBounds: Boolean = false) {
         b.row =
-            row.coerceIn(if (relativeBounds && origin) top else 0, if (relativeBounds && origin) bottom else rows - 1)
+        row.coerceIn(if (relativeBounds && origin) top else 0, if (relativeBounds && origin) bottom else rows - 1)
         b.col = col.coerceIn(0, columns - 1); b.pendingWrap = false
     }
 
     private fun save() {
         b.savedRow = b.row; b.savedCol = b.col; b.savedStyle = style; b.savedOrigin = origin; b.savedWrap =
-            wrap; b.savedG0 = g0; b.savedG1 = g1; b.savedShift = shift; b.savedPendingWrap = b.pendingWrap
+        wrap; b.savedG0 = g0; b.savedG1 = g1; b.savedShift = shift; b.savedPendingWrap = b.pendingWrap
     }
 
     private fun restore() {
         origin = b.savedOrigin; wrap = b.savedWrap; style = b.savedStyle; g0 = b.savedG0; g1 = b.savedG1; shift =
-            b.savedShift; move(b.savedRow, b.savedCol, true); b.pendingWrap =
-            b.savedPendingWrap && b.col == columns - 1 && wrap
+        b.savedShift; move(b.savedRow, b.savedCol, true); b.pendingWrap =
+        b.savedPendingWrap && b.col == columns - 1 && wrap
     }
 
     private fun switchAlt(on: Boolean, saveCursor: Boolean, clear: Boolean) {
@@ -445,9 +449,9 @@ internal class VtScreen(rows: Int, columns: Int) {
     private fun reset() {
         welcomeAfterClear = false
         clearHistory(); primary = fresh(); alternate = fresh(); alt = false; top = 0; bottom = rows - 1; style =
-            AnsiStyle()
+        AnsiStyle()
         origin = false; wrap = true; insert = false; newline = false; visible = true; applicationCursor =
-            false; applicationKeypad = false
+        false; applicationKeypad = false
         mouseMode = 0; sgrMouse = false; bracketedPaste = false; focusReporting = false
         cursorStyle = 0; reverseVideo = false; backspaceSendsBs = false; clusterOpen = false
         g0 = false; g1 = false; shift = false; tabs = BooleanArray(columns) { it > 0 && it % 8 == 0 }
@@ -461,9 +465,9 @@ internal class VtScreen(rows: Int, columns: Int) {
 
     private fun put(cp: Int) {
         val glyph =
-            if ((if (shift) g1 else g0) && cp in 0x60..0x7e) "◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·"[cp - 0x60].toString() else String(
-                Character.toChars(cp)
-            )
+        if ((if (shift) g1 else g0) && cp in 0x60..0x7e) "◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·"[cp - 0x60].toString() else String(
+            Character.toChars(cp)
+        )
         var width = cellWidth(cp)
         val previousLine = b.lines[b.row]
         val previous = clusterColumn
@@ -471,13 +475,13 @@ internal class VtScreen(rows: Int, columns: Int) {
             val cell = previousLine[previous]
             val last = if (cell.text.isEmpty()) -1 else cell.text.codePointBefore(cell.text.length)
             val regionalPair = cp in 0x1f1e6..0x1f1ff &&
-                    last in 0x1f1e6..0x1f1ff && cell.text.codePointCount(0, cell.text.length) == 1
+            last in 0x1f1e6..0x1f1ff && cell.text.codePointCount(0, cell.text.length) == 1
             if (width == 0 || last == 0x200d || regionalPair || cp == 0x20e3 ||
                 Character.getType(cp) == Character.COMBINING_SPACING_MARK.toInt()
             ) {
                 if (cell.text.length + glyph.length <= 64) {
                     val expand = cell.width == 1 && previous + 1 < columns &&
-                            (cp == 0xfe0f || cp == 0x20e3 || width == 2)
+                    (cp == 0xfe0f || cp == 0x20e3 || width == 2)
                     if (expand) {
                         eraseCell(previousLine, previous + 1)
                         previousLine[previous] = cell.copy(text = cell.text + glyph, width = 2)
@@ -635,7 +639,7 @@ internal class VtScreen(rows: Int, columns: Int) {
                 } else accept(0xfffd)
             }
             if (Character.isHighSurrogate(c)) highSurrogate =
-                c else accept(if (Character.isLowSurrogate(c)) 0xfffd else c.code)
+            c else accept(if (Character.isLowSurrogate(c)) 0xfffd else c.code)
         }
         return responses
     }
@@ -702,8 +706,8 @@ internal class VtScreen(rows: Int, columns: Int) {
 
                 66 -> applicationKeypad = on; 67 -> backspaceSendsBs = on
                 1004 -> if (TerminalUpgradeFlags.XTERM_INPUT) focusReporting =
-                    on; 1006 -> if (TerminalUpgradeFlags.XTERM_INPUT) sgrMouse =
-                    on; 2004 -> if (TerminalUpgradeFlags.XTERM_INPUT) bracketedPaste = on
+                on; 1006 -> if (TerminalUpgradeFlags.XTERM_INPUT) sgrMouse =
+                on; 2004 -> if (TerminalUpgradeFlags.XTERM_INPUT) bracketedPaste = on
                 47 -> switchAlt(on, saveCursor = false, clear = false)
                 1047 -> switchAlt(
                     on,
@@ -794,8 +798,8 @@ internal class VtScreen(rows: Int, columns: Int) {
             }
 
             's' -> save(); 'u' -> restore(); 'g' -> when (values[0]) {
-            0 -> tabs[b.col] = false; 3 -> tabs.fill(false)
-        }
+                0 -> tabs[b.col] = false; 3 -> tabs.fill(false)
+            }
 
             'n' -> when (values[0]) {
                 5 -> if (!decPrivate) reply("\u001b[0n"); 6 -> reply("\u001b[${if (decPrivate) "?" else ""}${b.row - (if (origin) top else 0) + 1};${b.col + 1}R")

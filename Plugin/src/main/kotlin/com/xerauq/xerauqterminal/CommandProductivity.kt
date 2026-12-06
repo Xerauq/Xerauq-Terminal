@@ -19,7 +19,7 @@ internal object CommandProductivity {
     private val firstWord = Regex("^([A-Za-z_][A-Za-z0-9_.-]*)(?=$|[ \\t])")
     private val pairing = Regex("""\badb\s+(?:(?:-d|-e)\s+|-s\s+\S+\s+)*(?:pair-local|pair)\b""")
     private val sensitive =
-        Regex("""(?i)(?:\b(?:password|passwd|passphrase|secret|token|api[_-]?key|authorization|credential|private[_-]?key|access[_-]?key)\b|https?://[^\s/]+@|\bBearer\s+|\b(?:sshpass|su)\b)""")
+    Regex("""(?i)(?:\b(?:password|passwd|passphrase|secret|token|api[_-]?key|authorization|credential|private[_-]?key|access[_-]?key)\b|https?://[^\s/]+@|\bBearer\s+|\b(?:sshpass|su)\b)""")
     private val reserved = setOf(
         "adb",
         "git",
@@ -39,6 +39,7 @@ internal object CommandProductivity {
         "cd",
         "pwd",
         "cat",
+        "open",
         "grep",
         "find",
         "echo",
@@ -121,12 +122,12 @@ internal object CommandProductivity {
 
     fun isPairing(text: String) = pairing.containsMatchIn(text)
     fun historyEligible(text: String): Boolean = text.isNotBlank() && !text.first().isWhitespace() &&
-            text.length <= MAX_COMMAND && text.none { it.isISOControl() } && !isPairing(text) && !sensitive.containsMatchIn(
+    text.length <= MAX_COMMAND && text.none { it.isISOControl() } && !isPairing(text) && !sensitive.containsMatchIn(
         text
     )
 
     fun addHistory(old: List<String>, command: String): List<String> =
-        if (!historyEligible(command) || old.lastOrNull() == command) old else (old + command).takeLast(HISTORY_LIMIT)
+    if (!historyEligible(command) || old.lastOrNull() == command) old else (old + command).takeLast(HISTORY_LIMIT)
 
     fun validate(entry: SavedCommand): SavedCommand {
         val name = entry.name.trim()
@@ -148,9 +149,9 @@ internal object CommandProductivity {
             val steps = macroSteps(body)
             require(steps.size in 1..20) { "Enter 1–20 nonempty command lines." }
             require(steps.all { step ->
-                !hasShellComment(step) && !step.endsWith("\\") && !step.endsWith("&") && !step.endsWith(
-                    "|"
-                ) && !step.endsWith(";")
+                    !hasShellComment(step) && !step.endsWith("\\") && !step.endsWith("&") && !step.endsWith(
+                        "|"
+                    ) && !step.endsWith(";")
             }) {
                 "Each macro line must be a complete command, without comments, a trailing operator or continuation."
             }
@@ -285,10 +286,10 @@ internal object CommandProductivity {
         "-C"
     )
     private val xq =
-        listOf("help", "tree", "hash", "zip", "unzip", "fetch", "base64", "json", "jq", "http", "sqlite", "convert")
+    listOf("help", "tree", "hash", "zip", "unzip", "fetch", "base64", "json", "jq", "http", "sqlite", "convert")
     private val python = listOf("--version", "-m", "-c", "--help")
     private val pip =
-        listOf("install", "uninstall", "list", "show", "freeze", "check", "download", "--version", "--help")
+    listOf("install", "uninstall", "list", "show", "freeze", "check", "download", "--version", "--help")
     private val options = mapOf(
         "adb devices" to listOf("-l"),
         "adb connection-mode" to listOf("on-demand", "persistent"),
@@ -298,9 +299,9 @@ internal object CommandProductivity {
         "adb logcat" to listOf("-d", "-c", "-b"),
         "git status" to listOf("--short", "-s"),
         "git add" to listOf("-A", "--all", "-u", "."),
-        "git commit" to listOf("-m"),
+        "git commit" to listOf("-m", "--amend", "--reset-author", "--no-edit", "--allow-empty"),
         "git log" to listOf("--oneline", "-n"),
-        "git diff" to listOf("--cached", "--staged"),
+        "git diff" to listOf("--cached", "--staged", "--stat", "--"),
         "git checkout" to listOf("-b"),
         "git switch" to listOf("-c"),
         "git remote" to listOf("-v", "add"),
@@ -336,6 +337,10 @@ internal object CommandProductivity {
         if (args.isEmpty()) return when (cmd) {
             "adb" -> adb; "git" -> git; "xq" -> xq; "python", "python3" -> python; "pip", "pip3" -> pip; else -> options[cmd].orEmpty()
         }
+        if (cmd == "git" && args.firstOrNull() == "diff" && "--" in args) {
+            return emptyList()
+        }
+
         val key = (if (cmd == "python3") "python" else if (cmd == "pip3") "pip" else cmd) + " " + args[0]
         return options[key].orEmpty().filterNot { it in args }
     }
@@ -352,7 +357,11 @@ internal object CommandProductivity {
             "python", "python3" -> if (a.isEmpty() || a == listOf("-m", "venv")) 1 else 0
             "pip", "pip3" -> if (a.lastOrNull() == "-r") 1 else 0
             "git" -> when {
-                a == listOf("-C") || a == listOf("init") -> 2; a.firstOrNull() == "add" -> 1; a.size >= 3 && a[0] == "-C" && a[2] == "add" -> 0; else -> 0
+                a == listOf("-C") || a == listOf("init") -> 2
+                a.firstOrNull() == "add" -> 1
+                a.firstOrNull() == "diff" && "--" in a -> 1
+                a.size >= 3 && a[0] == "-C" && a[2] == "add" -> 0
+                else -> 0
             }
 
             "adb" -> {
@@ -375,7 +384,7 @@ internal object CommandProductivity {
     }
 
     private fun quoted(path: String): String =
-        if (path.matches(Regex("[A-Za-z0-9_./+:-]+"))) path else "'" + path.replace("'", "'\\''") + "'"
+    if (path.matches(Regex("[A-Za-z0-9_./+:-]+"))) path else "'" + path.replace("'", "'\\''") + "'"
 
     private fun paths(cwd: File?, partial: String, mode: Int): List<String> {
         if (mode == 0 || partial.startsWith('-') || (cwd == null && !partial.startsWith('/'))) return emptyList()
@@ -405,7 +414,7 @@ internal object CommandProductivity {
         utilities: Boolean
     ): List<String> {
         if (input.length > MAX_COMMAND || input.firstOrNull()
-                ?.isWhitespace() == true || isPairing(input) || sensitive.containsMatchIn(input)
+            ?.isWhitespace() == true || isPairing(input) || sensitive.containsMatchIn(input)
         ) return emptyList()
         val candidates = linkedSetOf<String>()
         val tokens = words(input)
@@ -415,13 +424,13 @@ internal object CommandProductivity {
             val prefix = input.substring(0, last.start)
             if (previous.isNotEmpty()) {
                 grammar(previous, utilities).filter { it.startsWith(last.value) }
-                    .forEach { candidates.add(prefix + it) }
+                .forEach { candidates.add(prefix + it) }
                 paths(cwd, last.value, pathMode(previous, utilities)).forEach { candidates.add(prefix + it) }
             }
         }
         (entries.map(::invocation) + history.asReversed() + defaults).filter { it.startsWith(input) }
-            .forEach { candidates.add(it) }
+        .forEach { candidates.add(it) }
         return candidates.asSequence().filter { it != input && !isPairing(it) && !sensitive.containsMatchIn(it) }
-            .take(12).toList()
+        .take(12).toList()
     }
 }

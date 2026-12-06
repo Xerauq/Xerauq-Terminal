@@ -1,11 +1,10 @@
 package com.xerauq.xerauqterminal
 
-import android.app.Dialog
+import androidx.activity.ComponentDialog
+import androidx.activity.OnBackPressedCallback
 import android.content.Context
-import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.Window
@@ -13,6 +12,11 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -32,10 +36,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.AbstractComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -51,11 +57,10 @@ internal enum class GlassBlurMode { NATIVE, LOCAL, PREPARING, UNAVAILABLE }
 
 internal val LocalGlassBlurMode = compositionLocalOf { GlassBlurMode.UNAVAILABLE }
 
-// Only SSH/SFTP provide a nonzero value, measured from the actual action row.
 internal val LocalRemoteFooterSpace = compositionLocalOf { 0.dp }
 
 private class GlassComposeView(context: Context, override val window: Window) :
-    AbstractComposeView(context), DialogWindowProvider {
+AbstractComposeView(context), DialogWindowProvider {
     private var body by mutableStateOf<@Composable () -> Unit>({})
     @Composable
     override fun Content() {
@@ -67,27 +72,6 @@ private class GlassComposeView(context: Context, override val window: Window) :
     }
 }
 
-private class RemoteMeasureGuard {
-    private var laidOutHeight = 0
-    private var laidOutWidth = 0
-    private var laidOutIme = false
-    private var laidOutFrame = Rect()
-
-    fun recordLayout(width: Int, height: Int, ime: Boolean, frame: Rect) {
-        laidOutWidth = width
-        laidOutHeight = height
-        laidOutIme = ime
-        laidOutFrame.set(frame)
-    }
-
-    fun cap(width: Int, proposedHeight: Int, ime: Boolean, frame: Rect): Int {
-
-        return if (ime && laidOutIme && laidOutHeight > 0 && width == laidOutWidth &&
-            frame == laidOutFrame
-        ) minOf(proposedHeight, laidOutHeight) else proposedHeight
-    }
-}
-
 @Composable
 internal fun TerminalWindowDialog(
     onDismissRequest: () -> Unit,
@@ -95,7 +79,9 @@ internal fun TerminalWindowDialog(
     title: @Composable () -> Unit,
     text: @Composable () -> Unit,
     stableKeyboardLayout: Boolean = false,
-    dismissButton: (@Composable () -> Unit)? = null
+    dismissButton: (@Composable () -> Unit)? = null,
+    floatingActions: Boolean = false,
+    properties: DialogProperties = DialogProperties()
 ) {
     val context = LocalContext.current
     val appearance by remember(context) { TerminalAppearanceStore.state(context) }
@@ -103,12 +89,21 @@ internal fun TerminalWindowDialog(
     var nativeFailed by remember(hostView, appearance.glassEnabled) { mutableStateOf(false) }
     if (!appearance.glassEnabled || nativeFailed) {
 
-        if (stableKeyboardLayout) {
-            RemoteRegularDialog(onDismissRequest, title, text, confirmButton, dismissButton)
+        if (stableKeyboardLayout || floatingActions) {
+            RemoteRegularDialog(
+                onDismissRequest,
+                title,
+                text,
+                confirmButton,
+                dismissButton,
+                compactFooter = floatingActions,
+                properties = properties
+            )
         } else {
             AlertDialog(
                 onDismissRequest = onDismissRequest, confirmButton = confirmButton,
-                dismissButton = dismissButton, title = title, text = text
+                dismissButton = dismissButton, title = title, text = text,
+                properties = properties
             )
         }
         return
@@ -121,16 +116,33 @@ internal fun TerminalWindowDialog(
     val currentText by rememberUpdatedState(text)
     val currentConfirm by rememberUpdatedState(confirmButton)
     val currentCancel by rememberUpdatedState(dismissButton)
+    val currentProperties by rememberUpdatedState(properties)
     val widthPx = ((LocalConfiguration.current.screenWidthDp - 48).coerceIn(160, 480) *
-            hostView.resources.displayMetrics.density).roundToInt()
+        hostView.resources.displayMetrics.density).roundToInt()
 
-    DisposableEffect(hostView, parent, widthPx, stableKeyboardLayout) {
-        val dialog = object : Dialog(hostView.context, android.R.style.Theme_Material_Panel) {
-            // Like Compose Dialog, dismissal is a request. Busy ADB/Logcat can veto it.
+    DisposableEffect(
+        hostView, parent, widthPx, stableKeyboardLayout,
+        floatingActions
+    ) {
+        val dialog = object : ComponentDialog(
+            hostView.context,
+            android.R.style.Theme_Material_Panel
+        ) {
+            // Like Compose Dialog, dismissal is a request. Busy operations can veto it.
             override fun cancel() {
                 currentDismiss()
             }
         }
+
+        val backCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (currentProperties.dismissOnBackPress) {
+                    currentDismiss()
+                }
+            }
+        }
+
+        dialog.onBackPressedDispatcher.addCallback(backCallback)
         val window = checkNotNull(dialog.window)
         val density = hostView.resources.displayMetrics.density
         val backdrop = GradientDrawable().apply {
@@ -142,17 +154,47 @@ internal fun TerminalWindowDialog(
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.setDimAmount(0.16f)
 
-        if (!stableKeyboardLayout || Build.VERSION.SDK_INT < 30) {
-            @Suppress("DEPRECATION")
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        }
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
         val hostFlags = (hostView.rootView.layoutParams as? WindowManager.LayoutParams)?.flags ?: 0
-        if (hostFlags and WindowManager.LayoutParams.FLAG_SECURE != 0) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val hostSecure = hostFlags and WindowManager.LayoutParams.FLAG_SECURE != 0
+
+        fun updateSecurePolicy(policy: SecureFlagPolicy) {
+            val secureWindow =
+            hostSecure ||
+            policy == SecureFlagPolicy.SecureOn
+
+            val currentlySecure =
+            window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+
+            if (secureWindow != currentlySecure) {
+                if (secureWindow) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
         }
-        dialog.setCancelable(true)
-        dialog.setCanceledOnTouchOutside(true)
-        val localBackdrop = GlassLocalBackdrop(hostView, hostFlags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+
+        updateSecurePolicy(currentProperties.securePolicy)
+
+        fun updateDismissPolicy() {
+            dialog.setCanceledOnTouchOutside(
+                currentProperties.dismissOnClickOutside
+            )
+
+            dialog.setCancelable(
+                currentProperties.dismissOnBackPress ||
+                currentProperties.dismissOnClickOutside
+            )
+        }
+
+        updateDismissPolicy()
+
+        // The backdrop captures only the underlying host, never this dialog.
+        val localBackdrop = GlassLocalBackdrop(hostView, hostSecure)
         val composeView = GlassComposeView(hostView.context, window).apply {
             id = View.generateViewId()
             setViewTreeLifecycleOwner(hostView.findViewTreeLifecycleOwner())
@@ -160,11 +202,19 @@ internal fun TerminalWindowDialog(
             setViewTreeSavedStateRegistryOwner(hostView.findViewTreeSavedStateRegistryOwner())
             setParentCompositionContext(parent)
             setContent {
+                val securePolicy = currentProperties.securePolicy
+
+                SideEffect {
+                    updateDismissPolicy()
+                    updateSecurePolicy(securePolicy)
+                }
+
                 val mode = GlassWindowEffect(window, backdrop, localBackdrop, currentAppearance, stableKeyboardLayout)
                 CompositionLocalProvider(LocalGlassBlurMode provides mode) {
                     GlassDialogContent(
                         currentTitle, currentText, currentConfirm, currentCancel,
-                        transparentFooter = stableKeyboardLayout
+                        transparentFooter = stableKeyboardLayout || floatingActions,
+                        compactFooter = floatingActions
                     )
                 }
             }
@@ -172,57 +222,206 @@ internal fun TerminalWindowDialog(
         try {
 
             val layers = object : FrameLayout(hostView.context) {
-                private val guard = RemoteMeasureGuard()
-                private val visibleFrame = Rect()
-                private var lastMeasureLog = ""
-                private var measureLogCount = 0
+                private var resizePosted = false
 
-                private fun keyboardVisible(): Boolean =
-                    ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                private var requestedHeightMode =
+                WindowManager.LayoutParams.WRAP_CONTENT
 
-                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                    var effectiveHeightSpec = heightMeasureSpec
-                    if (stableKeyboardLayout) {
-                        getWindowVisibleDisplayFrame(visibleFrame)
-                        val ime = keyboardVisible()
-                        val incoming = View.MeasureSpec.getSize(heightMeasureSpec)
-                        val mode = View.MeasureSpec.getMode(heightMeasureSpec)
-                        if (mode != View.MeasureSpec.UNSPECIFIED) {
-                            val cap = guard.cap(
-                                View.MeasureSpec.getSize(widthMeasureSpec),
-                                incoming, ime, visibleFrame
-                            )
-                            if (cap < incoming) {
-                                effectiveHeightSpec = View.MeasureSpec.makeMeasureSpec(cap, mode)
-                            }
-                        }
+                private fun requestHeightMode(mode: Int) {
+                    requestedHeightMode = mode
 
-                        val message = "measure ime=$ime rawH=$incoming effectiveH=" +
-                                "${View.MeasureSpec.getSize(effectiveHeightSpec)} laidOutH=$height mode=$mode " +
-                                "frame=${visibleFrame.toShortString()}"
-                        if (message != lastMeasureLog && measureLogCount < 100) {
-                            lastMeasureLog = message
-                            measureLogCount++
-                            Log.i("XerauqRemoteInput", message)
-                        }
+                    if (resizePosted ||
+                        window.attributes.height == mode
+                    ) {
+                        return
                     }
 
-                    composeView.measure(widthMeasureSpec, effectiveHeightSpec)
-                    val w = composeView.measuredWidth
-                    val h = composeView.measuredHeight
+                    resizePosted = true
+
+                    postOnAnimation {
+                        resizePosted = false
+
+                        if (!isAttachedToWindow) {
+                            return@postOnAnimation
+                        }
+
+                        val target = requestedHeightMode
+
+                        if (window.attributes.height != target) {
+                            window.setLayout(widthPx, target)
+                        }
+                    }
+                }
+
+                override fun onMeasure(
+                    widthMeasureSpec: Int,
+                    heightMeasureSpec: Int
+                ) {
+                    val incomingHeight =
+                    View.MeasureSpec.getSize(heightMeasureSpec)
+
+                    val heightMode =
+                    View.MeasureSpec.getMode(heightMeasureSpec)
+
+                    var availableHeight = incomingHeight
+
+                    if (stableKeyboardLayout &&
+                        Build.VERSION.SDK_INT >= 30
+                    ) {
+                        val metrics =
+                        window.windowManager.currentWindowMetrics
+
+                        val insets =
+                        metrics.windowInsets.getInsets(
+                            WindowInsets.Type.systemBars() or
+                            WindowInsets.Type.displayCutout() or
+                            WindowInsets.Type.ime()
+                        )
+
+                        availableHeight =
+                        (
+                            metrics.bounds.height() -
+                            insets.top -
+                            insets.bottom
+                        ).coerceAtLeast(1)
+                    }
+
+                    val desiredHeightSpec =
+                    if (stableKeyboardLayout &&
+                        availableHeight > 0
+                    ) {
+                        View.MeasureSpec.makeMeasureSpec(
+                            availableHeight,
+                            View.MeasureSpec.AT_MOST
+                        )
+                    } else {
+                        heightMeasureSpec
+                    }
+
+                    composeView.measure(
+                        widthMeasureSpec,
+                        desiredHeightSpec
+                    )
+
+                    val desiredWidth =
+                    composeView.measuredWidth
+
+                    val desiredHeight =
+                    composeView.measuredHeight
+
+                    val imeVisible =
+                    ViewCompat.getRootWindowInsets(this)
+                    ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+
+                    if (stableKeyboardLayout &&
+                        Build.VERSION.SDK_INT >= 30
+                    ) {
+                        val fillsAvailableHeight =
+                        desiredHeight >= availableHeight
+
+                        val fillsKeyboardViewport =
+                        imeVisible &&
+                        incomingHeight > 0 &&
+                        desiredHeight >= incomingHeight
+
+                        requestHeightMode(
+                            if (fillsAvailableHeight ||
+                                fillsKeyboardViewport
+                            ) {
+                                WindowManager.LayoutParams.MATCH_PARENT
+                            } else {
+                                WindowManager.LayoutParams.WRAP_CONTENT
+                            }
+                        )
+                    }
+
+                    val w = View.resolveSize(
+                        desiredWidth,
+                        widthMeasureSpec
+                    )
+
+                    val h = when (heightMode) {
+                        View.MeasureSpec.EXACTLY ->
+                        incomingHeight
+
+                        View.MeasureSpec.AT_MOST ->
+                        minOf(
+                            desiredHeight,
+                            incomingHeight
+                        )
+
+                        else ->
+                        desiredHeight
+                    }
+
                     setMeasuredDimension(w, h)
+
+                    val viewportHeight =
+                    if (stableKeyboardLayout &&
+                        availableHeight > 0
+                    ) {
+                        minOf(h, availableHeight)
+                    } else {
+                        h
+                    }
+
+                    val childWidthSpec =
+                    View.MeasureSpec.makeMeasureSpec(
+                        w,
+                        View.MeasureSpec.EXACTLY
+                    )
+
+                    val childHeightSpec =
+                    View.MeasureSpec.makeMeasureSpec(
+                        viewportHeight,
+                        View.MeasureSpec.EXACTLY
+                    )
+
+                    composeView.measure(
+                        childWidthSpec,
+                        childHeightSpec
+                    )
+
                     localBackdrop.measure(
-                        View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
+                        childWidthSpec,
+                        childHeightSpec
                     )
                 }
 
-                override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-                    super.onLayout(changed, left, top, right, bottom)
-                    if (stableKeyboardLayout) {
-                        getWindowVisibleDisplayFrame(visibleFrame)
-                        guard.recordLayout(right - left, bottom - top, keyboardVisible(), visibleFrame)
-                    }
+                override fun onLayout(
+                    changed: Boolean,
+                    left: Int,
+                    top: Int,
+                    right: Int,
+                    bottom: Int
+                ) {
+                    val w = right - left
+                    val h = bottom - top
+
+                    val widthSpec =
+                    View.MeasureSpec.makeMeasureSpec(
+                        w,
+                        View.MeasureSpec.EXACTLY
+                    )
+
+                    val heightSpec =
+                    View.MeasureSpec.makeMeasureSpec(
+                        h,
+                        View.MeasureSpec.EXACTLY
+                    )
+
+                    composeView.measure(
+                        widthSpec,
+                        heightSpec
+                    )
+
+                    localBackdrop.measure(
+                        widthSpec,
+                        heightSpec
+                    )
+
+                    localBackdrop.layout(0, 0, w, h)
+                    composeView.layout(0, 0, w, h)
                 }
             }.apply {
                 addView(
@@ -237,23 +436,19 @@ internal fun TerminalWindowDialog(
                 )
             }
             dialog.setContentView(layers)
-            if (stableKeyboardLayout && Build.VERSION.SDK_INT >= 30) {
-                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-                window.attributes = window.attributes.apply {
-                    setFitInsetsTypes(
-                        WindowInsets.Type.systemBars() or
-                                WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
-                    )
-                    setFitInsetsIgnoringVisibility(false)
-                }
-            }
+
             dialog.show()
-            window.setLayout(widthPx, WindowManager.LayoutParams.WRAP_CONTENT)
+
+            window.setLayout(
+                widthPx,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            )
 
         } catch (_: WindowManager.BadTokenException) {
             nativeFailed = true
         }
         onDispose {
+            backCallback.remove()
             dialog.dismiss()
             composeView.disposeComposition()
             localBackdrop.release()
@@ -320,18 +515,19 @@ private fun GlassDialogContent(
     text: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)?,
-    transparentFooter: Boolean = false
+    transparentFooter: Boolean = false,
+    compactFooter: Boolean = false
 ) {
 
     val shape = RoundedCornerShape(28.dp)
     Column(
         Modifier.fillMaxWidth()
-            .then(if (transparentFooter) Modifier.clip(shape) else Modifier)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), shape)
-            .padding(
-                start = 24.dp, top = 24.dp, end = 24.dp,
-                bottom = if (transparentFooter) 0.dp else 24.dp
-            )
+        .then(if (transparentFooter) Modifier.clip(shape) else Modifier)
+        .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), shape)
+        .padding(
+            start = 24.dp, top = 24.dp, end = 24.dp,
+            bottom = if (transparentFooter) 0.dp else 24.dp
+        )
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             ProvideTextStyle(MaterialTheme.typography.headlineSmall) { title() }
@@ -340,8 +536,8 @@ private fun GlassDialogContent(
         if (transparentFooter) {
             RemoteTransparentActions(
                 modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
-                gap = 20.dp,
-                bottomInset = 24.dp,
+                gap = if (compactFooter) 8.dp else 20.dp,
+                bottomInset = if (compactFooter) 4.dp else 24.dp,
                 textColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 text = text, confirmButton = confirmButton, dismissButton = dismissButton
             )
@@ -370,11 +566,19 @@ private fun RemoteRegularDialog(
     title: @Composable () -> Unit,
     text: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit,
-    dismissButton: (@Composable () -> Unit)?
+    dismissButton: (@Composable () -> Unit)?,
+    compactFooter: Boolean = false,
+    properties: DialogProperties = DialogProperties()
 ) {
     BasicAlertDialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(decorFitsSystemWindows = false),
+        properties = DialogProperties(
+            dismissOnBackPress = properties.dismissOnBackPress,
+            dismissOnClickOutside = properties.dismissOnClickOutside,
+            securePolicy = properties.securePolicy,
+            usePlatformDefaultWidth = properties.usePlatformDefaultWidth,
+            decorFitsSystemWindows = false
+        ),
         modifier = Modifier.safeDrawingPadding()
     ) {
         Surface(
@@ -388,11 +592,65 @@ private fun RemoteRegularDialog(
                 Spacer(Modifier.height(16.dp))
                 RemoteTransparentActions(
                     modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
-                    gap = 24.dp,
-                    bottomInset = 24.dp,
+                    gap = if (compactFooter) 8.dp else 24.dp,
+                    bottomInset = if (compactFooter) 4.dp else 24.dp,
                     textColor = AlertDialogDefaults.textContentColor,
                     text = text, confirmButton = confirmButton, dismissButton = dismissButton
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun TerminalFloatingWindowBody(
+    spacing: Dp = 10.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val footer = LocalRemoteFooterSpace.current
+    val footerPixels = with(LocalDensity.current) {
+        footer.toPx()
+    }
+
+    val original = LocalBringIntoViewSpec.current
+
+    val adjusted = remember(original, footerPixels) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(
+                offset: Float,
+                size: Float,
+                containerSize: Float
+            ): Float {
+                val available =
+                (containerSize - footerPixels).coerceAtLeast(1f)
+
+                return original.calculateScrollDistance(
+                    offset,
+                    size,
+                    available
+                )
+            }
+        }
+    }
+
+    val scroll = rememberScrollState()
+
+    CompositionLocalProvider(
+        LocalBringIntoViewSpec provides adjusted
+    ) {
+        Column(
+            Modifier.fillMaxWidth()
+            .verticalScroll(scroll)
+            .padding(bottom = footer),
+            verticalArrangement = Arrangement.spacedBy(spacing)
+        ) {
+            val columnScope = this
+
+            CompositionLocalProvider(
+                LocalBringIntoViewSpec provides original
+            ) {
+                columnScope.content()
             }
         }
     }
@@ -414,7 +672,7 @@ private fun RemoteTransparentActions(
         val insetPx = bottomInset.roundToPx().coerceIn(0, childConstraints.maxHeight)
         val actionConstraints = childConstraints.copy(
             maxHeight = if (childConstraints.hasBoundedHeight)
-                childConstraints.maxHeight - insetPx else childConstraints.maxHeight
+            childConstraints.maxHeight - insetPx else childConstraints.maxHeight
         )
         val actions = subcompose("actions") {
             FlowRow(

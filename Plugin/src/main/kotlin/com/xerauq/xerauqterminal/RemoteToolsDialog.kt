@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,7 +34,7 @@ private fun RemoteToolForm(content: @Composable ColumnScope.() -> Unit) {
     val adjusted = remember(original, footerPixels) {
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
-                original.calculateScrollDistance(offset, size, (containerSize - footerPixels).coerceAtLeast(1f))
+            original.calculateScrollDistance(offset, size, (containerSize - footerPixels).coerceAtLeast(1f))
         }
     }
     val scroll = rememberScrollState()
@@ -54,47 +56,47 @@ internal fun RemoteProfilesDialog(onClose: () -> Unit, onSelect: (RemoteSeed) ->
     var pendingDelete by remember { mutableStateOf<String?>(null) }
     fun reload() {
         runCatching { RemoteTools.profiles(TerminalHost.remotePrivateDir()) }.onSuccess { items = it }
-            .onFailure { message = it.message.orEmpty() }
+        .onFailure { message = it.message.orEmpty() }
     }
     LaunchedEffect(Unit) { reload() }
     TerminalWindowDialog(onDismissRequest = onClose, title = { Text("Saved SSH/SFTP profiles") }, text = {
-        Column(
-            Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                "Save a profile from a connection form. Passwords and key passphrases are never saved. Verify the stored fingerprint before connecting.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            if (items.isEmpty()) Text("No saved profiles.")
-            items.forEach { (label, seed) ->
-                Text(label, style = MaterialTheme.typography.titleSmall)
-                Text("${seed.user}@${seed.host}:${seed.port}", style = MaterialTheme.typography.bodySmall)
-                Text(seed.fingerprint, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onSelect(seed.copy(sftp = false)) }) { Text("SSH") }
-                    TextButton(onClick = { onSelect(seed.copy(sftp = true)) }) { Text("SFTP") }
-                    TextButton(onClick = { pendingDelete = label }) { Text("Delete") }
-                }
-                if (pendingDelete == label) {
-                    Text("Delete this saved profile? Keys and active connections are unaffected.")
-                    Row {
-                        TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }; TextButton(onClick = {
-                        runCatching {
-                            RemoteTools.deleteProfile(
-                                TerminalHost.remotePrivateDir(),
-                                label
-                            )
-                        }.onFailure { message = it.message.orEmpty() }
-                        pendingDelete = null; reload()
-                    }) { Text("Confirm delete") }
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "Save a profile from a connection form. Passwords and key passphrases are never saved. Verify the stored fingerprint before connecting.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                if (items.isEmpty()) Text("No saved profiles.")
+                items.forEach { (label, seed) ->
+                    Text(label, style = MaterialTheme.typography.titleSmall)
+                    Text("${seed.user}@${seed.host}:${seed.port}", style = MaterialTheme.typography.bodySmall)
+                    Text(seed.fingerprint, style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { onSelect(seed.copy(sftp = false)) }) { Text("SSH") }
+                        TextButton(onClick = { onSelect(seed.copy(sftp = true)) }) { Text("SFTP") }
+                        TextButton(onClick = { pendingDelete = label }) { Text("Delete") }
                     }
+                    if (pendingDelete == label) {
+                        Text("Delete this saved profile? Keys and active connections are unaffected.")
+                        Row {
+                            TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }; TextButton(onClick = {
+                                    runCatching {
+                                        RemoteTools.deleteProfile(
+                                            TerminalHost.remotePrivateDir(),
+                                            label
+                                        )
+                                    }.onFailure { message = it.message.orEmpty() }
+                                    pendingDelete = null; reload()
+                            }) { Text("Confirm delete") }
+                        }
+                    }
+                    HorizontalDivider()
                 }
-                HorizontalDivider()
+                if (message.isNotEmpty()) Text(message)
             }
-            if (message.isNotEmpty()) Text(message)
-        }
-    }, confirmButton = { TextButton(onClick = onClose) { Text("Close") } })
+        }, confirmButton = { TextButton(onClick = onClose) { Text("Close") } })
 }
 
 @Composable
@@ -119,11 +121,18 @@ internal fun RemoteKeyDialog(onClose: () -> Unit) {
     }
     LaunchedEffect(Unit) {
         runCatching { RemoteTools.keys(TerminalHost.remotePrivateDir()) }.onSuccess { keys = it }
-            .onFailure { message = it.message.orEmpty() }
+        .onFailure { message = it.message.orEmpty() }
     }
     TerminalWindowDialog(
         onDismissRequest = { close() },
         stableKeyboardLayout = true,
+        properties = DialogProperties(
+            securePolicy = if (show) {
+                SecureFlagPolicy.SecureOn
+            } else {
+                SecureFlagPolicy.Inherit
+            }
+        ),
         title = { Text("SSH key generator") },
         text = {
             RemoteToolForm {
@@ -174,7 +183,7 @@ internal fun RemoteKeyDialog(onClose: () -> Unit) {
                                     )
                                 }
                                 keys = listOf(generated) + keys; label = ""; message =
-                                    "Encrypted key generated and verified."
+                                "Encrypted key generated and verified."
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -183,38 +192,38 @@ internal fun RemoteKeyDialog(onClose: () -> Unit) {
                                 bytes.fill(0); busy = false
                             }
                         }
-                    }) { Text(if (busy) "Generating…" else "Generate encrypted key") }
+                }) { Text(if (busy) "Generating…" else "Generate encrypted key") }
                 if (message.isNotEmpty()) Text(message)
                 keys.forEach { item ->
                     HorizontalDivider(); Text(
-                    item.path.substringBeforeLast('/').substringAfterLast('/'),
-                    style = MaterialTheme.typography.titleSmall
-                )
+                        item.path.substringBeforeLast('/').substringAfterLast('/'),
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     Text(item.fingerprint, style = MaterialTheme.typography.bodySmall)
                     Text(item.path, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = {
-                        scope.launch {
-                            clipboard.setClipEntry(
-                                ClipEntry(
-                                    ClipData.newPlainText(
-                                        "SSH public key",
-                                        item.publicKey
+                            scope.launch {
+                                clipboard.setClipEntry(
+                                    ClipEntry(
+                                        ClipData.newPlainText(
+                                            "SSH public key",
+                                            item.publicKey
+                                        )
                                     )
                                 )
-                            )
-                        }
+                            }
                     }) { Text("Copy public key") }
                     TextButton(onClick = {
-                        scope.launch {
-                            clipboard.setClipEntry(
-                                ClipEntry(
-                                    ClipData.newPlainText(
-                                        "Private key path",
-                                        item.path
+                            scope.launch {
+                                clipboard.setClipEntry(
+                                    ClipEntry(
+                                        ClipData.newPlainText(
+                                            "Private key path",
+                                            item.path
+                                        )
                                     )
                                 )
-                            )
-                        }
+                            }
                     }) { Text("Copy private key path") }
                 }
             }
@@ -268,9 +277,9 @@ internal fun RemoteForwardDialog(shell: ShellSession, onClose: () -> Unit) {
                         },
                         enabled = !busy
                     ) { Text("Local") }; if (remote) FilledTonalButton(onClick = {}) { Text("Remote") } else TextButton(
-                    onClick = { remote = true },
-                    enabled = !busy
-                ) { Text("Remote") }
+                        onClick = { remote = true },
+                        enabled = !busy
+                    ) { Text("Remote") }
                 }
                 Text(
                     if (remote) "Server loopback → destination reachable from this phone" else "Phone loopback → destination reachable from server",
@@ -304,17 +313,17 @@ internal fun RemoteForwardDialog(shell: ShellSession, onClose: () -> Unit) {
                 )
                 TextButton(enabled = !busy && listen.toIntOrNull()?.let { it in 1..65535 } == true && port.toIntOrNull()
                     ?.let { it in 1..65535 } == true && target.isNotBlank(), onClick = {
-                    val spec = RemoteForward(remote, listen.toInt(), target.trim(), port.toInt()); operate {
-                    shell.addForward(
-                        spec
-                    )
-                }
+                        val spec = RemoteForward(remote, listen.toInt(), target.trim(), port.toInt()); operate {
+                            shell.addForward(
+                                spec
+                            )
+                        }
                 }) { Text("Add forward") }
                 if (message.isNotEmpty()) Text(message)
                 forwards.forEach { spec ->
                     HorizontalDivider(); Text(spec.toString()); TextButton(
-                    enabled = !busy,
-                    onClick = { operate { shell.removeForward(spec) } }) { Text("Remove forward") }
+                        enabled = !busy,
+                        onClick = { operate { shell.removeForward(spec) } }) { Text("Remove forward") }
                 }
             }
         },

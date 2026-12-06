@@ -20,8 +20,22 @@ internal object TerminalHost {
     @Volatile private var appContext: Context? = null
     fun remotePrivateDir(): File = (registration ?: error("Terminal engine is not loaded.")).privateDataDir.toFile()
     internal fun adbContext(): Context? = appContext
-    fun attachContext(context: Context) { appContext = context.applicationContext }
+    fun attachContext(context: Context) {
+        appContext = context.applicationContext
+        GitHubAuthentication.initialize(context)
+    }
     @Synchronized fun list(project: String) = sessions.filter { it.project == project }
+
+    @Synchronized fun editorSession(id: Int): ShellSession? {
+        if (registration?.supportsEditor != true) return null
+
+        return sessions.firstOrNull {
+            it.id == id &&
+            !it.isRemote &&
+            it.running &&
+            selectedTabs[it.project] == id
+        }
+    }
     @Synchronized fun selectedTab(project: String): Int {
         val previous = selectedTabs[project]
         if (previous != null && sessions.any { it.project == project && it.id == previous }) return previous
@@ -153,6 +167,8 @@ internal object TerminalHost {
         session.close()
     }
     @Synchronized fun dispose() {
+        GitHubAccountUi.reset()
+        GitSshTransport.clear()
         registration = null
         appContext = null
         if (sessions.any { it.isRemote }) android.util.Log.i("XerauqRemoteSession", "Engine disposed; closing owned remote sessions")
@@ -241,7 +257,7 @@ internal class ShellSession(
     }
     fun sendVtFocus(focused: Boolean) {
         if (TerminalUpgradeFlags.XTERM_INPUT && usingPtyV2 && vtFrame()?.focusReporting == true)
-            sendBytes((if (focused) "\u001b[I" else "\u001b[O").toByteArray(Charsets.UTF_8), markInput = false)
+        sendBytes((if (focused) "\u001b[I" else "\u001b[O").toByteArray(Charsets.UTF_8), markInput = false)
     }
     @Volatile private var displayStartedAt = System.nanoTime()
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "terminal-input-$id").apply { isDaemon = true } }
@@ -321,7 +337,7 @@ internal class ShellSession(
         liveHistory = CommandProductivity.addHistory(liveHistory, command)
         if (persist) TerminalHost.adbContext()?.let { context ->
             runCatching { CommandProductivityStore.remember(context, project, command) }
-                .onFailure { android.util.Log.w("XerauqTerminal", "Unable to save command history") }
+            .onFailure { android.util.Log.w("XerauqTerminal", "Unable to save command history") }
         }
     }
     @Synchronized fun history(): List<String> {
@@ -340,10 +356,98 @@ internal class ShellSession(
     @Volatile private var awaitingInputOutput = false
     fun commandDirectory(): File? {
         if (isRemote || !running || closed || awaitingInputOutput) return null
+
+        val observedPrompt = output.currentCommandPrompt()
         val screen = vtScreen
-        val prompt = if (screen != null) screen.commandPrompt() else output.currentCommandPrompt()
+        val prompt = if (screen != null) {
+            screen.commandPrompt(observedPrompt)
+        } else {
+            observedPrompt
+        }
+
         return prompt?.dropLast(3)?.takeIf { it.startsWith('/') }?.let(::File)?.takeIf { it.isDirectory }
     }
+    private val editorCallbacks = linkedMapOf<Any, (String) -> Unit>()
+
+    @Synchronized
+    fun attachEditor(owner: Any, callback: (String) -> Unit) {
+        editorCallbacks[owner] = callback
+    }
+
+    @Synchronized
+    fun detachEditor(owner: Any) {
+        editorCallbacks.remove(owner)
+    }
+
+    fun requestEditorOpen(cwd: File, path: String, cancel: Cancellation) {
+        check(!isRemote && running && !closed && !cancel.cancelled) {
+            "The local terminal session is unavailable."
+        }
+
+        require(path.isNotBlank() && path.none { it.isISOControl() }) {
+            "Invalid file path."
+        }
+
+        val requested = File(path)
+        val file = if (requested.isAbsolute) {
+            requested.canonicalFile
+        } else {
+            File(cwd, path).canonicalFile
+        }
+
+        val projectRoot = File(project).canonicalFile
+
+        require(file.toPath().startsWith(projectRoot.toPath())) {
+            "The file must be inside the current CodeAssist project."
+        }
+
+        require(file.exists()) {
+            "File not found: $path"
+        }
+
+        require(file.isFile) {
+            "The specified path is not a file: $path"
+        }
+
+        require(file.canRead()) {
+            "Permission denied: $path"
+        }
+
+        val editorPath = File(project).toPath()
+        .resolve(projectRoot.toPath().relativize(file.toPath()))
+        .normalize()
+        .toString()
+
+        val task = java.util.concurrent.FutureTask<Unit> {
+            check(!closed && running && !cancel.cancelled) {
+                "The terminal session is no longer available."
+            }
+
+            check(TerminalHost.editorSession(id) === this) {
+                "The requesting terminal session is no longer selected."
+            }
+
+            val callback = synchronized(this) {
+                editorCallbacks.values.lastOrNull()
+            } ?: error("The CodeAssist editor is unavailable.")
+
+            callback(editorPath)
+        }
+
+        check(android.os.Handler(android.os.Looper.getMainLooper()).post(task)) {
+            "Unable to dispatch the editor request."
+        }
+
+        try {
+            task.get(5, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (e: java.util.concurrent.TimeoutException) {
+            task.cancel(false)
+            error("The editor request timed out.")
+        } catch (e: java.util.concurrent.ExecutionException) {
+            throw (e.cause ?: e)
+        }
+    }
+
     fun snapshot() = output.snapshot()
     fun frame() = output.frame()
     // A display reset is not a shell restart. Never write a synthetic command to stdin.
@@ -413,7 +517,7 @@ internal class ShellSession(
                                 // Await that first layout off the main thread; a bounded wait
                                 // still permits a shell to start if no viewport is attached.
                                 if (TerminalUpgradeFlags.VT_EMULATION)
-                                    initialViewportMeasured.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
+                                initialViewportMeasured.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
                                 if (closed) return@Thread
                                 val size = synchronized(lock) { viewport }
                                 try {
@@ -498,18 +602,24 @@ internal class ShellSession(
             appendLine("git() { $bridge git \"\$@\"; }")
             appendLine("adb() { $bridge adb \"\$@\"; }")
             appendLine("terminal_doctor() { $bridge doctor \"\$@\"; }")
+            if (TerminalHost.registration?.supportsEditor == true) {
+                appendLine("open() { $bridge editor-open $id \"\$@\"; }")
+            }
             if (TerminalUpgradeFlags.COMMAND_UTILITIES) appendLine("__xq_native_utilities() { $bridge xq \"\$@\"; }")
         } else {
             val reason = env.bridgeProblem() ?: "bridge unavailable"
             appendLine("git() { printf '%s\\n' ${shellQuote("Git bridge unavailable: $reason")} >&2; return 127; }")
             appendLine("adb() { printf '%s\\n' ${shellQuote("ADB bridge unavailable: $reason")} >&2; return 127; }")
             appendLine("terminal_doctor() { printf '%s\\n' ${shellQuote("Dependency scanner unavailable: $reason")} >&2; return 127; }")
+            if (TerminalHost.registration?.supportsEditor == true) {
+                appendLine("open() { printf '%s\\n' ${shellQuote("Editor bridge unavailable: $reason")} >&2; return 127; }")
+            }
             if (TerminalUpgradeFlags.COMMAND_UTILITIES) appendLine("__xq_native_utilities() { printf '%s\\n' ${shellQuote("Xerauq utilities unavailable: $reason")} >&2; return 127; }")
         }
         appendLine("terminal_bridge_status() { printf '%s\\n' ${env.bridgeStatus().joinToString(" ") { shellQuote(it) }}; }")
         PythonRuntime.shellFunctions(env.pythonRuntime).forEach { appendLine(it) }
         if (TerminalUpgradeFlags.COMMAND_UTILITIES) appendLine(AdvancedCommandUtilities.shellFunctions())
-        appendLine("terminal_help() { printf '%s\\n' 'Local: ls, cd, pwd, grep, find, cat, shell pipes and redirects' 'Git: git help' 'ADB: adb help; use ADB setup for private pairing' 'Local logs: logcat -b crash -d (no ADB required)' 'Dependencies: terminal_doctor [JAR_OR_DIRECTORY]' 'Python: python --version; pip --version' 'Python environments: python -m venv DIRECTORY; venv activate DIRECTORY; deactivate' 'SSH/SFTP: Tools > SSH / SFTP; or ssh USER@HOST / sftp USER@HOST in the terminal input' ${if (TerminalUpgradeFlags.COMMAND_UTILITIES) "'Utilities: xq help' " else ""}'Type exit to close this shell.'; }")
+        appendLine("terminal_help() { printf '%s\\n' 'Local: ls, cd, pwd, grep, find, cat, shell pipes and redirects' 'Editor: open FILE (CodeAssist plugin only)' 'Git: git help' 'ADB: adb help; use ADB setup for private pairing' 'Local logs: logcat -b crash -d (no ADB required)' 'Dependencies: terminal_doctor [JAR_OR_DIRECTORY]' 'Python: python --version; pip --version' 'Python environments: python -m venv DIRECTORY; venv activate DIRECTORY; deactivate' 'SSH/SFTP: Tools > SSH / SFTP; or ssh USER@HOST / sftp USER@HOST in the terminal input' ${if (TerminalUpgradeFlags.COMMAND_UTILITIES) "'Utilities: xq help' " else ""}'Type exit to close this shell.'; }")
     }
     fun send(text: String) = sendBytes(text.toByteArray(Charsets.UTF_8))
     private fun sendBytes(bytes: ByteArray, markInput: Boolean = true) {

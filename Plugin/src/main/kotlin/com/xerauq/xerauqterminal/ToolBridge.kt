@@ -13,12 +13,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
-
 internal class ToolBridge(private val home: File) : Closeable {
     private val server = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
     val port = server.localPort
     val token =
-        ByteArray(32).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it.toInt() and 255) }
+    ByteArray(32).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it.toInt() and 255) }
     private val clients = ConcurrentHashMap.newKeySet<Socket>()
     private val workers = Executors.newFixedThreadPool(8) { r -> Thread(r, "terminal-tool").apply { isDaemon = true } }
     private val adbDelegate = lazy {
@@ -35,23 +34,23 @@ internal class ToolBridge(private val home: File) : Closeable {
 
     init {
         Thread({
-            while (!closed.get()) {
-                try {
-                    val client = server.accept()
-                    if (clients.size >= 16 || closed.get()) {
-                        client.close(); continue
-                    }
-                    clients.add(client)
+                while (!closed.get()) {
                     try {
-                        workers.execute { serve(client) }
+                        val client = server.accept()
+                        if (clients.size >= 16 || closed.get()) {
+                            client.close(); continue
+                        }
+                        clients.add(client)
+                        try {
+                            workers.execute { serve(client) }
+                        } catch (_: Exception) {
+                            clients.remove(client); client.close()
+                        }
                     } catch (_: Exception) {
-                        clients.remove(client); client.close()
+                        if (closed.get()) break
                     }
-                } catch (_: Exception) {
-                    if (closed.get()) break
                 }
-            }
-        }, "terminal-tool-listener").apply { isDaemon = true; start() }
+            }, "terminal-tool-listener").apply { isDaemon = true; start() }
     }
 
     fun runAdb(args: List<String>, output: ToolOutput, cancel: Cancellation): Int {
@@ -84,7 +83,7 @@ internal class ToolBridge(private val home: File) : Closeable {
                 val out = ToolOutput(DataOutputStream(s.getOutputStream().buffered()))
                 fun field(max: Int): String {
                     val n = input.readInt(); require(n in 0..max); return ByteArray(n).also { input.readFully(it) }
-                        .toString(Charsets.UTF_8)
+                    .toString(Charsets.UTF_8)
                 }
 
                 val supplied = field(128)
@@ -96,20 +95,40 @@ internal class ToolBridge(private val home: File) : Closeable {
                 s.soTimeout = 0
                 val cancel = Cancellation()
                 val monitor = Thread({
-                    try {
-                        while (input.read() >= 0) { /* No stdin protocol in v1. */
+                        try {
+                            while (input.read() >= 0) { /* No stdin protocol in v1. */
+                            }
+                        } catch (_: Exception) {
                         }
-                    } catch (_: Exception) {
-                    }
-                    cancel.cancel()
-                }, "terminal-tool-cancel").apply { isDaemon = true; start() }
+                        cancel.cancel()
+                    }, "terminal-tool-cancel").apply { isDaemon = true; start() }
                 try {
                     val code = try {
                         when (args.first()) {
-                            "git" -> GitCommands.run(cwd, args.drop(1), out)
+                            "git" -> GitCommands.run(cwd, args.drop(1), out, cancel)
                             "adb" -> adb.run(cwd, args.drop(1), out, cancel)
                             "doctor" -> DependencyDoctor.run(cwd, args.drop(1), out, cancel)
                             "xq" -> TerminalUtilities.run(cwd, args.drop(1), out, cancel)
+                            "editor-open" -> {
+                                if (args.size == 3 && args[2] == "--help") {
+                                    out.print("Usage: open FILE\nOpen a file in the current CodeAssist project.\n")
+                                    0
+                                } else {
+                                    require(args.size == 3) {
+                                        "Usage: open FILE"
+                                    }
+
+                                    val sessionId = args[1].toIntOrNull()
+                                    ?: error("Invalid terminal session.")
+
+                                    val session = TerminalHost.editorSession(sessionId)
+                                    ?: error("The CodeAssist terminal session is unavailable.")
+
+                                    session.requestEditorOpen(cwd, args[2], cancel)
+                                    out.print("Editor request sent.\n")
+                                    0
+                                }
+                            }
                             else -> {
                                 out.error("Unknown tool\n"); 127
                             }
@@ -153,8 +172,8 @@ internal class Cancellation {
     fun cancel() {
         val block = synchronized(this) {
             if (cancelled) return; cancelled = true; action.also {
-            action = null
-        }
+                action = null
+            }
         }; runCatching { block?.invoke() }
     }
 }
@@ -172,7 +191,7 @@ internal class ToolOutput private constructor(
         var i = 0
         while (i < bytes.size) {
             val n =
-                minOf(16384, bytes.size - i); output.writeByte(if (error) 1 else 0); output.writeInt(n); output.write(
+            minOf(16384, bytes.size - i); output.writeByte(if (error) 1 else 0); output.writeInt(n); output.write(
                 bytes,
                 i,
                 n
